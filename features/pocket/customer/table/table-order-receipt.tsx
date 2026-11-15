@@ -94,7 +94,7 @@ export function TableOrderReceipt({
   if (variant === "sent") {
     const help =
       order.status === "new"
-        ? t("Кухня уже получила его. Вы можете добавить блюда в любое время.")
+        ? t("Официант уже получил его. Вы можете добавить блюда в любое время.")
         : t((trackCopy[order.status] ?? trackCopy.new)[1]);
     return (
       <section className="venue-table-order-result sent" aria-label={t("Чек заказа")}>

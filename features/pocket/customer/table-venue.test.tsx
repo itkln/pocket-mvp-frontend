@@ -275,7 +275,7 @@ describe("QR table ordering on the venue page", () => {
     await cart().findByRole("heading", { name: "Заказ отправлен" });
     expect(notify).toHaveBeenCalledExactlyOnceWith("Ваш заказ отправлен в обработку");
     expect(cart().getByRole("region", { name: "Чек заказа" })).toHaveTextContent(
-      "Кухня уже получила его",
+      "Официант уже получил его",
     );
     expect(cart().getByText("№42")).toBeInTheDocument();
     expect(cart().getByRole("region", { name: "Чек заказа" })).toHaveTextContent("Паста");
@@ -287,7 +287,7 @@ describe("QR table ordering on the venue page", () => {
     await waitFor(() =>
       expect(cart().getByRole("heading", { name: "Готовится" })).toBeInTheDocument(),
     );
-    expect(cart().queryByText(/Кухня уже получила его/)).not.toBeInTheDocument();
+    expect(cart().queryByText(/Официант уже получил его/)).not.toBeInTheDocument();
     expect(lookupTableOrder).toHaveBeenLastCalledWith(
       token,
       input.idempotency_key,

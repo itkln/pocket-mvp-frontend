@@ -104,8 +104,16 @@ export function TableBillRequests({ venueID }: { venueID: string }) {
     };
   }, [venueID, ring]);
 
-  const time = (value: string) =>
-    new Date(value).toLocaleTimeString(localeTags[locale], { hour: "2-digit", minute: "2-digit" });
+  // A call or a bill left open since another day shows its date too, so it does not pass for today's.
+  const time = (value: string) => {
+    const date = new Date(value);
+    const sameDay = date.toDateString() === new Date().toDateString();
+    return date.toLocaleString(localeTags[locale], {
+      ...(sameDay ? {} : { day: "numeric", month: "short" }),
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
   const called = bills?.filter((bill) => bill.payment_requested_at) ?? [];
   const others = bills?.filter((bill) => !bill.payment_requested_at) ?? [];
   const listed = showAll ? [...called, ...others] : called;
