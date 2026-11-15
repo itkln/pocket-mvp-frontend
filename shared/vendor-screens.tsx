@@ -17,6 +17,7 @@ import {
 } from "../features/pocket/owner";
 import { ServiceBoard } from "../features/pocket/staff";
 import { FloorPlan } from "../features/pocket/floor-plan";
+import { BookingsScreen } from "../features/pocket/bookings";
 import { useVendorShell, type VendorRole } from "./vendor-shell-context";
 
 function useVenuePage(role: VendorRole, screen: string) {
@@ -165,6 +166,28 @@ export function StaffFloorPage() {
       canEdit={false}
     />
   );
+}
+
+// The day's bookings with preorders: the owner and the whole team (V-18).
+function BookingsPage({ role }: { role: VendorRole }) {
+  const page = useVenuePage(role, "bookings");
+  if (!page) return null;
+  return (
+    <BookingsScreen
+      key={page.venue.id}
+      venueID={page.venue.id}
+      venueName={page.venue.name}
+      notify={page.notify}
+    />
+  );
+}
+
+export function OwnerBookingsPage() {
+  return <BookingsPage role="owner" />;
+}
+
+export function StaffBookingsPage() {
+  return <BookingsPage role="staff" />;
 }
 
 // The account page works for both roles and without a venue.

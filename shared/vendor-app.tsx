@@ -15,6 +15,7 @@ import {
   managerScreens,
   ownerNavigation,
   waiterScreens,
+  teamScreens,
   roleForVenue,
   selectedVenueKey,
   staffNavigation,
@@ -58,6 +59,7 @@ export function resolveScreen(
   if (role !== "staff" || routeScreen === "account") return screenForRole(role, routeScreen);
   const manager = canManageVenueSpace(venue);
   if (routeScreen && managerScreens.includes(routeScreen) && manager) return routeScreen;
+  if (routeScreen && teamScreens.includes(routeScreen) && venue) return routeScreen;
   if (routeScreen && waiterScreens.includes(routeScreen) && venue)
     return manager ? "floor" : routeScreen;
   return "service";
@@ -232,7 +234,8 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
           (item) =>
             item.id === "service" ||
             (managerScreens.includes(item.id) && canManageVenueSpace(venue)) ||
-            (waiterScreens.includes(item.id) && Boolean(venue) && !canManageVenueSpace(venue)),
+            (waiterScreens.includes(item.id) && Boolean(venue) && !canManageVenueSpace(venue)) ||
+            (teamScreens.includes(item.id) && Boolean(venue)),
         );
 
   const openOrder = (id: string) => {

@@ -42,6 +42,7 @@ it("serves the workspace screens of each role and the sign-in routes", () => {
   const owner = [
     "overview",
     "orders",
+    "bookings",
     "menu",
     "floor",
     "team",
@@ -52,7 +53,7 @@ it("serves the workspace screens of each role and the sign-in routes", () => {
     "subscription",
     "account",
   ];
-  const staff = ["service", "menu", "floor", "staff-floor", "venue", "account"];
+  const staff = ["service", "menu", "floor", "staff-floor", "bookings", "venue", "account"];
   expect(pageRoutes(appDir).sort()).toEqual(
     [
       "/",
@@ -93,6 +94,10 @@ it("opens the screen the account may use", () => {
   expect(resolveScreen("staff", "staff-floor", venue("manager"))).toBe("floor");
   expect(resolveScreen("staff", "staff-floor", null)).toBe("service");
   expect(resolveScreen("staff", "account", venue("waiter"))).toBe("account");
+  // The whole team works the bookings (V-18).
+  expect(resolveScreen("staff", "bookings", venue("waiter"))).toBe("bookings");
+  expect(resolveScreen("staff", "bookings", venue("manager"))).toBe("bookings");
+  expect(resolveScreen("staff", "bookings", null)).toBe("service");
   // Managers also run the menu, the floor plan and the venue settings (V-BE-02); waiters do not.
   expect(resolveScreen("staff", "menu", venue("manager"))).toBe("menu");
   expect(resolveScreen("staff", "floor", venue("manager"))).toBe("floor");

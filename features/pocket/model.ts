@@ -3,6 +3,7 @@ import { type OwnerVenue } from "../../lib/owner-api";
 import {
   Activity,
   BarChart3,
+  CalendarDays,
   LayoutDashboard,
   MessageSquareText,
   ReceiptText,
@@ -40,6 +41,7 @@ export const sidebarCollapsedKey = "pocket:sidebar-collapsed";
 export const ownerNavigation = [
   { id: "overview", label: "Обзор", icon: LayoutDashboard },
   { id: "orders", label: "Заказы", icon: ReceiptText },
+  { id: "bookings", label: "Брони", icon: CalendarDays },
   { id: "menu", label: "Меню", icon: UtensilsCrossed },
   { id: "floor", label: "План зала", icon: PanelsTopLeft },
   { id: "team", label: "Команда", icon: Users },
@@ -55,6 +57,7 @@ export const staffNavigation = [
   { id: "menu", label: "Меню", icon: UtensilsCrossed },
   { id: "floor", label: "План зала", icon: PanelsTopLeft },
   { id: "staff-floor", label: "Зал", icon: PanelsTopLeft },
+  { id: "bookings", label: "Брони", icon: CalendarDays },
   { id: "venue", label: "Настройки заведения", icon: Store },
 ];
 // Staff screens beyond the service desk, by venue role (V-BE-02: managers run the menu, the floor
@@ -63,6 +66,8 @@ export const managerScreens = ["menu", "floor", "venue"];
 // Waiters work the live floor (V-SRV-02: seating, freeing tables, bills) without its editor;
 // managers have it inside "floor".
 export const waiterScreens = ["staff-floor"];
+// The whole team works the bookings at the door (V-18).
+export const teamScreens = ["bookings"];
 export const canManageVenueSpace = (venue?: { access_role?: string } | null) =>
   venue?.access_role === "manager" || venue?.access_role === "owner";
 
@@ -75,7 +80,7 @@ export const mobilePrimaryNavigation: Record<Role, string[]> = {
 // Sidebar groups. The first group has no title; settings sit at the bottom next to the profile.
 export const navigationGroups: Record<Role, { label: string; ids: string[] }[]> = {
   owner: [
-    { label: "", ids: ["overview", "orders"] },
+    { label: "", ids: ["overview", "orders", "bookings"] },
     { label: "Заведение", ids: ["menu", "floor", "team", "reviews"] },
     { label: "Бизнес", ids: ["analytics", "payments"] },
   ],
@@ -84,7 +89,7 @@ export const navigationGroups: Record<Role, { label: string; ids: string[] }[]> 
     { label: "Мои действия", ids: ["reservation", "history"] },
   ],
   staff: [
-    { label: "", ids: ["service", "staff-floor"] },
+    { label: "", ids: ["service", "staff-floor", "bookings"] },
     { label: "Заведение", ids: ["menu", "floor"] },
   ],
 };
