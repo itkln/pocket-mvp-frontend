@@ -54,7 +54,9 @@ export type TableBill = {
   // When a guest called the staff to settle; the call is not a payment.
   payment_requested_at?: string | null;
   subtotal_minor: number;
+  // Includes guest_tip_minor: the tip chosen on the bill when calling the staff.
   tip_minor: number;
+  guest_tip_minor?: number;
   tax_minor: number;
   service_fee_minor: number;
   total_minor: number;
@@ -71,9 +73,10 @@ export type TableBill = {
 };
 export const getTableBill = async (token: string, signal?: AbortSignal) =>
   (await post<{ bill: TableBill | null }>("/public/table-bill", { token }, signal)).bill;
-// Asks the staff to come and settle the current visit. Repeated calls keep the first one.
-export const callTableStaff = async (token: string) =>
-  (await post<{ bill: TableBill }>("/public/table-bill/call-staff", { token })).bill;
+// Asks the staff to come and settle the current visit, with the guest's tip: the staff collect
+// it with the bill. Repeated calls keep the first call time.
+export const callTableStaff = async (token: string, tip?: TipSelection) =>
+  (await post<{ bill: TableBill }>("/public/table-bill/call-staff", { token, tip })).bill;
 export const issueTableQR = async (venueID: string, identifier: string, rotate = false) =>
   (
     await post<{ qr: TableQRCode }>(`/venues/${encodeURIComponent(venueID)}/table-qr`, {

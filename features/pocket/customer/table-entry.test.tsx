@@ -236,7 +236,7 @@ it("calls the staff to settle, shows the call and does not treat it as a payment
   vi.mocked(callTableStaff).mockResolvedValue(called);
   show(true);
   await payCash();
-  expect(callTableStaff).toHaveBeenCalledWith("test-token");
+  expect(callTableStaff).toHaveBeenCalledWith("test-token", { mode: "none" });
   const panel = await screen.findByRole("status");
   expect(panel).toHaveTextContent("Сотрудник уже идёт");
   expect(panel).toHaveTextContent("К оплате 34,50");
@@ -286,6 +286,26 @@ it("adds the waiter tip on the bill to the totals and the pay amount", async () 
   expect(screen.getByRole("button", { name: /Оплатить 36,00/ })).toBeInTheDocument();
   fireEvent.click(within(tip).getByRole("button", { name: "Нет" }));
   expect(screen.getByRole("button", { name: /Оплатить 34,50/ })).toBeInTheDocument();
+});
+it("sends the bill tip with the staff call and shows the server's total once, without adding it again", async () => {
+  // The server's bill after the call carries the guest's 10% (3,10) next to the order tips.
+  const called = {
+    ...bill,
+    payment_requested_at: "2026-11-08T12:30:00Z",
+    guest_tip_minor: 310,
+    tip_minor: bill.tip_minor + 310,
+    total_minor: bill.total_minor + 310,
+  };
+  vi.mocked(getTableBill).mockResolvedValue(bill);
+  vi.mocked(callTableStaff).mockResolvedValue(called);
+  show(true);
+  const tip = await screen.findByRole("region", { name: "Чаевые официанту" });
+  fireEvent.click(within(tip).getByRole("button", { name: "10%" }));
+  await payCash();
+  expect(callTableStaff).toHaveBeenCalledWith("test-token", { mode: "percent", percent: 10 });
+  expect(await screen.findByRole("status")).toHaveTextContent("К оплате 37,60");
+  expect(screen.getByText("Итого").nextElementSibling).toHaveTextContent("37,60");
+  expect(screen.getByText("Чаевые").nextElementSibling).toHaveTextContent("5,10");
 });
 it("keeps a call made from another phone and confirms the payment with a zero bill", async () => {
   vi.mocked(getTableBill)

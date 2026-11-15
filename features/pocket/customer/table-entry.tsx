@@ -37,7 +37,7 @@ import { LocaleFlag } from "./locale-flag";
 import { VenueLogo } from "../venue-logo";
 import { TablePaymentMethods } from "./table-payment-methods";
 import { BillTip } from "./table/bill-tip";
-import { tipAmount, tipSelection, type TipDraft } from "../../../lib/gratuity";
+import { tipAmount, tipSelection, type TipDraft, type TipSelection } from "../../../lib/gratuity";
 
 const qrError = (error: unknown) =>
   error instanceof APIError && error.code === "qr_invalid"
@@ -215,6 +215,11 @@ const dishCount = (t: ReturnType<typeof useI18n>["t"], count: number, locale: Lo
   return t(key, { count });
 };
 
+// An empty custom field means no tip; an unreadable amount is undefined (the pay button is off).
+const tipToSend = (draft: TipDraft): TipSelection | undefined =>
+  draft.mode === "custom" && !draft.value.trim()
+    ? { mode: "none" }
+    : (tipSelection(draft) ?? undefined);
 const refreshError = "Не удалось обновить счёт. Проверьте подключение к интернету.";
 const callFailed = "Не удалось вызвать сотрудника. Проверьте подключение и попробуйте ещё раз.";
 
@@ -258,7 +263,7 @@ function CurrentTableBill({
   const [calling, setCalling] = useState(false);
   const [callError, setCallError] = useState("");
   const [reload, setReload] = useState(0);
-  // Chosen on this page only: the backend has no bill-level tip yet, so it is not saved.
+  // Sent with the staff call; from then on the server's bill includes it.
   const [tipDraft, setTipDraft] = useState<TipDraft>({ mode: "none" });
   const refreshRef = useRef<() => void>(() => {});
   const billRef = useRef<TableBill | null>(undefined);
@@ -324,7 +329,7 @@ function CurrentTableBill({
     setCalling(true);
     setCallError("");
     try {
-      const result = await callTableStaff(token);
+      const result = await callTableStaff(token, tipToSend(tipDraft));
       billRef.current = result;
       setBill(result);
       setUpdatedAt(new Date());
@@ -444,10 +449,11 @@ function CurrentTableBill({
       </>
     );
   const money = (amount: number) => formatMoney(amount, bill.currency);
+  const pending = bill.status === "payment_pending";
+  const calledAt = bill.payment_requested_at ? new Date(bill.payment_requested_at) : undefined;
+  // Once the staff are called, the server's bill already carries the guest's tip.
   const billTip =
-    tipDraft.mode === "custom" && !tipDraft.value.trim()
-      ? 0
-      : tipAmount(bill.subtotal_minor, tipSelection(tipDraft));
+    pending || calledAt ? 0 : tipAmount(bill.subtotal_minor, tipToSend(tipDraft) ?? null);
   const tipTotal = bill.tip_minor + (billTip ?? 0);
   const payTotal = bill.total_minor + (billTip ?? 0);
   const currencySymbol =
@@ -462,8 +468,6 @@ function CurrentTableBill({
       ["Сервисный сбор", bill.service_fee_minor],
     ] as const
   ).filter(([, amount]) => amount !== 0);
-  const pending = bill.status === "payment_pending";
-  const calledAt = bill.payment_requested_at ? new Date(bill.payment_requested_at) : undefined;
   return (
     <>
       {header}
