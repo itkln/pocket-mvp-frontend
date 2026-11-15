@@ -1,0 +1,267 @@
+/* Pocket Dish sign-in, sign-up and password recovery: one white card on a light page, a round
+   logo, outlined fields whose labels rise into the border (as in Pocket Vendor) and a wide button
+   that stays grey until the form is filled in. */
+.dish-auth {
+  --dish-auth-cta: #087fbb;
+  --dish-auth-text: #202831;
+  --dish-auth-secondary: #596775;
+  --dish-auth-muted: #737d87;
+  --dish-auth-line: #dadce0;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 48px 20px;
+  background: #f5f7f9;
+  color: var(--dish-auth-text);
+}
+.dish-auth .auth-screen-content {
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  padding: 40px 32px 32px;
+  border-radius: 28px;
+  background: #fff;
+}
+.dish-auth .auth-brand {
+  flex-direction: column;
+  gap: 0;
+  margin: 0 auto 20px;
+}
+.dish-auth .auth-brand-mark {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #e5f2fa;
+}
+.dish-auth .auth-brand-mark img {
+  width: 42px;
+  height: 42px;
+}
+.dish-auth .auth-brand strong {
+  display: none;
+}
+.dish-auth .auth-heading {
+  margin-bottom: 28px;
+}
+.dish-auth .auth-heading h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.dish-auth .auth-heading p {
+  max-width: 320px;
+  margin: 8px auto 0;
+  color: var(--dish-auth-secondary);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.dish-auth .auth-success-icon {
+  background: #e5f2fa;
+  color: var(--dish-auth-cta);
+}
+.dish-auth .auth-form {
+  gap: 14px;
+}
+.dish-auth .auth-name-grid {
+  gap: 12px;
+}
+
+/* Outlined field with a floating label. */
+.dish-auth .auth-field {
+  position: relative;
+  display: block;
+}
+.dish-auth .auth-field > span:first-child {
+  position: absolute;
+  z-index: 1;
+  top: 17px;
+  left: 13px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--dish-auth-muted);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.15;
+  pointer-events: none;
+  transform-origin: left center;
+  transition:
+    transform 0.15s ease,
+    color 0.15s ease,
+    top 0.15s ease;
+}
+.dish-auth .auth-field > input,
+.dish-auth .auth-password {
+  box-sizing: border-box;
+  width: 100%;
+  height: 54px;
+  min-height: 54px;
+  border: 1px solid var(--dish-auth-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+  color: var(--dish-auth-text);
+  font-size: 16px;
+}
+.dish-auth .auth-field > input {
+  padding: 0 17px;
+}
+.dish-auth .auth-password {
+  display: flex;
+  align-items: center;
+  padding-left: 17px;
+  overflow: visible;
+}
+.dish-auth .auth-password input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 16px;
+}
+.dish-auth .auth-password button {
+  width: 48px;
+  height: 52px;
+  color: var(--dish-auth-secondary);
+}
+.dish-auth .auth-field input::placeholder {
+  color: transparent;
+  transition: color 0.15s ease;
+}
+.dish-auth .auth-field input:focus::placeholder {
+  color: #a2aab2;
+}
+.dish-auth .auth-field > input:hover,
+.dish-auth .auth-password:hover {
+  border-color: #b9c2ca;
+}
+.dish-auth .auth-field > input:focus,
+.dish-auth .auth-password:focus-within {
+  border-color: var(--dish-auth-cta);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--dish-auth-cta);
+}
+.dish-auth
+  .auth-field:has(input:focus, input:not(:placeholder-shown), input:autofill)
+  > span:first-child {
+  top: 0;
+  transform: translateY(-50%) scale(0.78);
+}
+.dish-auth .auth-field:has(input:focus) > span:first-child {
+  color: var(--dish-auth-cta);
+}
+.dish-auth .auth-field input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px #fff inset;
+  -webkit-text-fill-color: var(--dish-auth-text);
+}
+
+.dish-auth .auth-password-strength {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 4px 0;
+}
+.dish-auth .auth-password-strength span {
+  height: 4px;
+  border-radius: 999px;
+  background: #e9edf0;
+  transition: background-color 0.2s ease;
+}
+.dish-auth .auth-password-strength small {
+  margin-left: 4px;
+  color: var(--dish-auth-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dish-auth .auth-password-strength.level-1 span:nth-child(1) {
+  background: #e8726e;
+}
+.dish-auth .auth-password-strength.level-2 span:nth-child(-n + 2) {
+  background: #f2a54a;
+}
+.dish-auth .auth-password-strength.level-3 span:nth-child(-n + 3) {
+  background: #5bbf84;
+}
+
+.dish-auth .auth-options {
+  justify-content: flex-end;
+  margin: -2px 2px 0;
+}
+.dish-auth .auth-options a {
+  color: var(--dish-auth-cta);
+  font-size: 14px;
+  font-weight: 600;
+}
+.dish-auth .auth-consent {
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0;
+  color: var(--dish-auth-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.dish-auth .auth-consent input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+  accent-color: var(--dish-auth-cta);
+}
+.dish-auth .auth-error {
+  margin: 0;
+  font-size: 14px;
+}
+.dish-auth .auth-recovery-link {
+  color: var(--dish-auth-cta);
+  font-size: 14px;
+}
+.dish-auth .auth-submit {
+  height: 54px;
+  margin-top: 6px;
+  border-radius: 16px;
+  background: var(--dish-auth-cta);
+  font-size: 16px;
+  font-weight: 600;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.dish-auth .auth-submit:hover {
+  background: #06709f;
+}
+.dish-auth .auth-submit.not-ready {
+  background: #f2f4f6;
+  color: #a2aab2;
+}
+.dish-auth .auth-submit:disabled {
+  opacity: 1;
+}
+.dish-auth .auth-switch {
+  margin: 24px 0 0;
+  color: var(--dish-auth-secondary);
+  font-size: 15px;
+}
+.dish-auth .auth-switch :is(a, button) {
+  color: var(--dish-auth-cta);
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .dish-auth {
+    place-items: start stretch;
+    padding: 0;
+    background: #fff;
+  }
+  .dish-auth .auth-screen-content {
+    width: 100%;
+    padding: max(48px, 8vh) 20px calc(32px + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
+  }
+  .dish-auth .auth-name-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

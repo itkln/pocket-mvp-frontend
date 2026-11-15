@@ -105,7 +105,9 @@ it("confirms an in-person payment with the checked amount and method", async () 
     expected_total_minor: 2400,
     method: "card",
   });
-  expect(await screen.findByRole("status")).toHaveTextContent("Стол 07: оплата €24.00 подтверждена");
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Стол 07: оплата €24.00 подтверждена",
+  );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 

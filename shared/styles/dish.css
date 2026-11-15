@@ -157,7 +157,7 @@
   justify-content: center;
   margin: 8px auto 0;
   padding: 10px 14px;
-  border-radius: 0 !important;
+  border-radius: 14px;
   background: transparent;
   color: var(--dish-secondary);
   font-size: 15px;
@@ -167,7 +167,7 @@
   color: inherit;
 }
 .pocket-dish .dish-catalog-account-menu > .dish-catalog-account-logout:hover {
-  background: transparent;
+  background: var(--dish-card);
   color: var(--dish-error);
 }
 .pocket-dish .dish-category-catalog .cuisine-section {
@@ -3872,10 +3872,10 @@
 }
 @keyframes dish-venue-info-backdrop-in {
   from {
-    background-color: rgba(0, 0, 0, 0);
+    background-color: rgba(23, 33, 43, 0);
   }
   to {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(23, 33, 43, 0.4);
   }
 }
 @keyframes dish-venue-info-sheet-in {

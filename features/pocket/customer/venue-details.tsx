@@ -14,7 +14,7 @@ import {
   ArrowLeft,
   CalendarDays,
   Check,
-  Globe,
+  ChevronRight,
   LayoutGrid,
   List,
   Menu,
@@ -22,6 +22,8 @@ import {
   Info,
   RefreshCw,
   Search,
+  SearchX,
+  ShoppingBag,
   Star,
   Utensils,
   X,
@@ -32,7 +34,8 @@ import {
   type PublicMenuItem,
   type PublicVenue,
 } from "../../../lib/public-catalog-api";
-import { localeOptions, useI18n } from "../i18n";
+import { useI18n } from "../i18n";
+import { LocaleFlag } from "./locale-flag";
 import { useMenuView } from "./menu-view";
 import { usePublicVenue, useVenueReviews } from "./venue/use-public-venue";
 import { VenueInfoSheet } from "./venue/venue-info-sheet";
@@ -49,13 +52,6 @@ import {
 } from "./desktop-booking-flow";
 import type { AuthUser } from "../../../lib/auth-api";
 import type { TableContext } from "../../../lib/table-orders-api";
-
-const illustrations: Record<string, string> = {
-  activities: "travel",
-  "yoga-pilates": "yoga",
-  "spa-massage": "spa",
-  masterclasses: "workshops",
-};
 
 const mobileBookingQuery = "(max-width: 760px)";
 const subscribeMobileBooking = (onChange: () => void) => {
@@ -349,9 +345,6 @@ export function VenueDetailsScreen({
   const photoStyle = venue?.image_url
     ? ({ backgroundImage: `url(${JSON.stringify(venue.image_url)})` } as CSSProperties)
     : undefined;
-  const illustration = venue
-    ? (illustrations[venue.category_slug] ?? venue.category_slug)
-    : "restaurants";
   const details = venue
     ? [venue.cuisine_type ? t(venue.cuisine_type) : "", venue.address, venue.city]
         .filter(Boolean)
@@ -373,6 +366,24 @@ export function VenueDetailsScreen({
         ),
       )
     : [];
+  // Mobile search (prototype): the hero hides and the menu below filters in place, by category.
+  const mobileSearchActive = mobileBooking && searchOpen && !preorderMenuOpen;
+  const shownCategories =
+    mobileSearchActive && normalizedQuery
+      ? visibleCategories
+          .map((category) => ({
+            ...category,
+            items: category.items.filter((item) =>
+              [item.name, item.description ?? ""].some((value) =>
+                value.toLocaleLowerCase(locale).includes(normalizedQuery),
+              ),
+            ),
+          }))
+          .filter((category) => category.items.length > 0)
+      : visibleCategories;
+  const shownActiveCategory = shownCategories.some((category) => category.id === activeCategory)
+    ? activeCategory
+    : shownCategories[0]?.id;
   const allMenuItems = menuState.categories.flatMap((category) => category.items);
   const preorderItems = preorderCategories.flatMap((category) => category.items);
   const preorderCount = Object.values(preorderQuantities).reduce(
@@ -468,8 +479,21 @@ export function VenueDetailsScreen({
               aria-haspopup="dialog"
               onClick={() => onOpenSettings("language")}
             >
-              <Globe size={19} aria-hidden="true" />
-              <span>{localeOptions.find((option) => option.value === locale)?.short}</span>
+              <LocaleFlag locale={locale} size={22} />
+            </button>
+          )}
+          {tableOrder && mobileBooking && (
+            <button
+              type="button"
+              className="venue-toolbar-view"
+              aria-label={t(menuView === "grid" ? "Показать списком" : "Показать сеткой")}
+              onClick={() => setMenuView(menuView === "grid" ? "list" : "grid")}
+            >
+              {menuView === "grid" ? (
+                <List size={22} aria-hidden="true" />
+              ) : (
+                <LayoutGrid size={22} aria-hidden="true" />
+              )}
             </button>
           )}
           <button type="button" aria-label={t("Поиск по меню")} onClick={() => setSearchOpen(true)}>
@@ -495,9 +519,6 @@ export function VenueDetailsScreen({
             setSearchOpen(false);
             setMenuQuery("");
           }}
-          searching={Boolean(normalizedQuery)}
-          menu={menuState}
-          results={searchResults.length ? menuCards(searchResults) : null}
           bookingUnavailable={!tableOrder && !bookable}
         />
       )}
@@ -517,306 +538,321 @@ export function VenueDetailsScreen({
         </button>
       )}
       {venue ? (
-        <article className="dish-restaurant venue-detail-page" aria-labelledby="venue-title">
-          <div className="venue-primary-column">
-            <div className="venue-overview-block">
-              <div
-                className={`venue-public-photo ${venue.image_url ? "has-image" : ""}`}
-                style={photoStyle}
-                role="img"
-                aria-label={t("Фото заведения: {name}", { name: venue.name })}
-              >
-                {!venue.image_url && <Utensils size={44} aria-hidden="true" />}
-              </div>
-              <div className="venue-detail-summary">
-                <div className="venue-detail-heading">
-                  <div className="venue-title-row">
-                    <h1 id="venue-title">{venue.name}</h1>
-                    {onToggleSaved && (
+        <>
+          <article className="dish-restaurant venue-detail-page" aria-labelledby="venue-title">
+            <div className="venue-primary-column">
+              <div className="venue-overview-block">
+                <div
+                  className={`venue-public-photo ${venue.image_url ? "has-image" : ""}`}
+                  style={photoStyle}
+                  role="img"
+                  aria-label={t("Фото заведения: {name}", { name: venue.name })}
+                >
+                  {!venue.image_url && <Utensils size={44} aria-hidden="true" />}
+                </div>
+                <div className="venue-detail-summary">
+                  <div className="venue-detail-heading">
+                    <div className="venue-title-row">
+                      <h1 id="venue-title">{venue.name}</h1>
+                      {onToggleSaved && (
+                        <button
+                          type="button"
+                          className={`icon-button ${saved ? "active" : ""}`}
+                          aria-label={t(saved ? "Убрать из избранного" : "В избранное")}
+                          aria-pressed={saved}
+                          onClick={() => onToggleSaved(venue.id)}
+                        >
+                          <Heart size={22} fill={saved ? "currentColor" : "none"} />
+                        </button>
+                      )}
+                    </div>
+                    <p>{details}</p>
+                    <div ref={infoRef} className="venue-info-row-wrap">
                       <button
                         type="button"
-                        className={`icon-button ${saved ? "active" : ""}`}
-                        aria-label={t(saved ? "Убрать из избранного" : "В избранное")}
-                        aria-pressed={saved}
-                        onClick={() => onToggleSaved(venue.id)}
-                      >
-                        <Heart size={22} fill={saved ? "currentColor" : "none"} />
-                      </button>
-                    )}
-                    <div ref={infoRef} className="venue-desktop-info-wrap">
-                      <button
-                        type="button"
-                        className="venue-desktop-info-button"
+                        className="venue-info-row"
                         aria-label={t("Информация о заведении")}
                         aria-haspopup="dialog"
                         aria-expanded={infoOpen}
                         onClick={() => setInfoOpen((value) => !value)}
                       >
-                        <Info size={18} aria-hidden="true" />
-                        <span>{t("О месте")}</span>
+                        <Info size={17} aria-hidden="true" />
+                        <span>{t("Часы работы, адрес и контакты")}</span>
+                        <ChevronRight size={16} aria-hidden="true" />
                       </button>
                       {infoOpen && (
                         <VenueInfoSheet
                           venue={venue}
-                          photoStyle={photoStyle}
-                          illustration={illustration}
                           mobile={mobileBooking}
                           anchorRef={infoRef}
                           onClose={closeInfo}
                         />
                       )}
                     </div>
-                  </div>
-                  <p>{details}</p>
-                  <div className="venue-facts" aria-label={t("Краткая информация")}>
-                    <button
-                      type="button"
-                      className="venue-public-rating"
-                      aria-label={t("Открыть отзывы")}
-                      onClick={openReviews}
-                    >
-                      <Star size={16} fill="currentColor" aria-hidden="true" />
-                      <b>{venue.review_count > 0 ? venue.rating.toFixed(1) : "—"}</b>
-                    </button>
-                    {!tableOrder && venue.preorder_enabled && (
-                      <span>
-                        <Check size={16} />
-                        {t("Предзаказ доступен")}
-                      </span>
-                    )}
-                    {venue.tags.map((tag) => (
-                      <span key={tag}>{t(tag)}</span>
-                    ))}
-                    {tableOrder && (
-                      <span>
-                        <Utensils size={15} aria-hidden="true" />
-                        {t("Стол {number}", { number: tableOrder.table.table_identifier })}
-                      </span>
-                    )}
+                    <div className="venue-facts" aria-label={t("Краткая информация")}>
+                      <button
+                        type="button"
+                        className="venue-public-rating"
+                        aria-label={t("Открыть отзывы")}
+                        onClick={openReviews}
+                      >
+                        <Star size={16} fill="currentColor" aria-hidden="true" />
+                        <b>{venue.review_count > 0 ? venue.rating.toFixed(1) : "—"}</b>
+                        {venue.review_count > 0 && (
+                          <span className="venue-public-rating-count">({venue.review_count})</span>
+                        )}
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </button>
+                      {!tableOrder && venue.preorder_enabled && (
+                        <span>
+                          <Check size={16} />
+                          {t("Предзаказ доступен")}
+                        </span>
+                      )}
+                      {venue.tags.map((tag) => (
+                        <span key={tag}>{t(tag)}</span>
+                      ))}
+                      {tableOrder && (
+                        <span>
+                          <Utensils size={15} aria-hidden="true" />
+                          {t("Стол {number}", { number: tableOrder.table.table_identifier })}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div
-              ref={preorderMenuRef}
-              className={`venue-detail-content ${preorderMenuOpen ? "venue-preorder-menu-mode" : ""}`}
-              role={preorderMenuOpen ? "dialog" : undefined}
-              aria-modal={preorderMenuOpen || undefined}
-              aria-label={preorderMenuOpen ? t("Меню для предзаказа") : undefined}
-            >
-              {preorderMenuOpen && (
-                <button
-                  ref={preorderMenuBackRef}
-                  type="button"
-                  className="venue-preorder-menu-close"
-                  aria-label={t("Назад к бронированию")}
-                  onClick={backToBookingDetails}
-                >
-                  <X size={23} aria-hidden="true" />
-                </button>
-              )}
-              {
-                <>
-                  {!desktopSearchActive && visibleCategories.length > 0 && (
-                    <div className="venue-public-category-sticky-shell">
-                      <div className={`venue-category-controls${menuPinned ? " is-pinned" : ""}`}>
-                        <nav
-                          ref={categoryNavRef}
-                          className="venue-section-nav venue-public-category-nav"
-                          aria-label={t("Категории меню")}
-                        >
-                          {visibleCategories.map((category) => (
+              <div
+                ref={preorderMenuRef}
+                className={`venue-detail-content ${preorderMenuOpen ? "venue-preorder-menu-mode" : ""}`}
+                role={preorderMenuOpen ? "dialog" : undefined}
+                aria-modal={preorderMenuOpen || undefined}
+                aria-label={preorderMenuOpen ? t("Меню для предзаказа") : undefined}
+              >
+                {preorderMenuOpen && (
+                  <button
+                    ref={preorderMenuBackRef}
+                    type="button"
+                    className="venue-preorder-menu-close"
+                    aria-label={t("Назад к бронированию")}
+                    onClick={backToBookingDetails}
+                  >
+                    <X size={23} aria-hidden="true" />
+                  </button>
+                )}
+                {
+                  <>
+                    {!desktopSearchActive && shownCategories.length > 0 && (
+                      <div className="venue-public-category-sticky-shell">
+                        <div className={`venue-category-controls${menuPinned ? " is-pinned" : ""}`}>
+                          <nav
+                            ref={categoryNavRef}
+                            className="venue-section-nav venue-public-category-nav"
+                            aria-label={t("Категории меню")}
+                          >
+                            {shownCategories.map((category) => (
+                              <button
+                                type="button"
+                                key={category.id}
+                                className={shownActiveCategory === category.id ? "active" : ""}
+                                aria-current={
+                                  shownActiveCategory === category.id ? "location" : undefined
+                                }
+                                onClick={() => openCategory(category.id)}
+                              >
+                                {category.name}
+                              </button>
+                            ))}
+                          </nav>
+                          {(!mobileBooking || (!tableOrder && !bookable)) && (
                             <button
                               type="button"
-                              key={category.id}
-                              className={
-                                (activeCategory || visibleCategories[0].id) === category.id
-                                  ? "active"
-                                  : ""
-                              }
-                              aria-current={
-                                (activeCategory || visibleCategories[0].id) === category.id
-                                  ? "location"
-                                  : undefined
-                              }
-                              onClick={() => openCategory(category.id)}
+                              className="venue-desktop-menu-view-toggle"
+                              aria-label={t(
+                                menuView === "grid" ? "Показать списком" : "Показать сеткой",
+                              )}
+                              title={t(
+                                menuView === "grid" ? "Показать списком" : "Показать сеткой",
+                              )}
+                              onClick={() => setMenuView(menuView === "grid" ? "list" : "grid")}
                             >
-                              {category.name}
+                              {menuView === "grid" ? (
+                                <List size={22} aria-hidden="true" />
+                              ) : (
+                                <LayoutGrid size={22} aria-hidden="true" />
+                              )}
                             </button>
-                          ))}
-                        </nav>
-                        {(!mobileBooking || tableOrder || !bookable) && (
-                          <button
-                            type="button"
-                            className="venue-desktop-menu-view-toggle"
-                            aria-label={t(
-                              menuView === "grid" ? "Показать списком" : "Показать сеткой",
-                            )}
-                            title={t(menuView === "grid" ? "Показать списком" : "Показать сеткой")}
-                            onClick={() => setMenuView(menuView === "grid" ? "list" : "grid")}
-                          >
-                            {menuView === "grid" ? (
-                              <List size={22} aria-hidden="true" />
-                            ) : (
-                              <LayoutGrid size={22} aria-hidden="true" />
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  <div ref={preorderMenuScrollRef} className="venue-public-menu-content">
-                    {menuState.loading ? (
-                      <div className="venue-public-empty" role="status">
-                        {t("Загружаем меню...")}
-                      </div>
-                    ) : menuState.error ? (
-                      <div className="venue-public-empty" role="alert">
-                        {t("Не удалось загрузить меню")}
-                      </div>
-                    ) : desktopSearchActive ? (
-                      <section
-                        className="venue-public-menu-category"
-                        aria-label={t("Результаты поиска")}
-                        aria-live="polite"
-                      >
-                        <h2>{t("Результаты поиска")}</h2>
-                        {searchResults.length ? (
-                          menuCards(searchResults)
-                        ) : (
-                          <div className="venue-public-empty">
-                            <Search size={28} />
-                            <h3>{t("Ничего не нашли")}</h3>
-                            <p>{t("Попробуйте другое название блюда")}</p>
-                          </div>
-                        )}
-                      </section>
-                    ) : visibleCategories.length ? (
-                      visibleCategories.map((category) => (
-                        <section
-                          ref={(node) => {
-                            categoryRefs.current[category.id] = node;
-                          }}
-                          className="venue-public-menu-category"
-                          key={category.id}
-                          id={`venue-menu-${category.id}`}
-                          aria-label={category.name}
-                        >
-                          <h2>{category.name}</h2>
-                          {menuCards(category.items)}
-                        </section>
-                      ))
-                    ) : (
-                      <div className="venue-public-empty">
-                        <Utensils size={24} />
-                        <p>{t("Меню этого заведения пока недоступно")}</p>
+                          )}
+                        </div>
                       </div>
                     )}
-                  </div>
-                </>
-              }
-              {preorderMenuOpen && (
-                <PreorderCart
-                  bookingSummary={bookingSummary}
-                  venueName={venue.name}
-                  venueAddress={[venue.address, venue.city].filter(Boolean).join(" · ")}
-                  onBack={backToBookingDetails}
-                  quantities={preorderQuantities}
-                  selectedItems={preorderSelectedItems}
-                  unavailableItems={unavailablePreorderItems}
-                  allMenuItems={allMenuItems}
-                  count={preorderCount}
-                  totalLabel={preorderTotalLabel}
-                  onQuantityChange={changePreorderQuantity}
-                  onClear={() => setPreorderQuantities({})}
-                  onCheckout={() => {
-                    setPreorderMenuOpen(false);
-                    bookingFlowRef.current?.checkout();
-                  }}
-                  onBookWithoutPreorder={() => {
-                    setPreorderMenuOpen(false);
-                    bookingFlowRef.current?.bookWithoutPreorder();
-                  }}
-                />
-              )}
-            </div>
-          </div>
-          {tableOrder ? (
-            tableOrder.panel
-          ) : bookable ? (
-            standalone && !reservationPage && mobileBooking ? null : (
-              <div
-                ref={bookingOverlayRef}
-                className={`venue-public-booking-shell ${bookingOpen ? "open" : ""}`}
-                role={bookingOpen && mobileBooking ? "dialog" : undefined}
-                aria-modal={(bookingOpen && mobileBooking) || undefined}
-                aria-labelledby={bookingOpen && mobileBooking ? "venue-booking-title" : undefined}
-              >
-                <button
-                  ref={bookingCloseRef}
-                  type="button"
-                  className="venue-mobile-booking-close"
-                  aria-label={t("Закрыть")}
-                  onClick={closeBooking}
-                >
-                  <X size={24} />
-                </button>
-                {mobileBooking ? (
-                  <BookingPicker
-                    key={venue.id}
-                    venueID={venue.id}
+                    <div ref={preorderMenuScrollRef} className="venue-public-menu-content">
+                      {menuState.loading ? (
+                        <div className="venue-public-empty" role="status">
+                          {t("Загружаем меню...")}
+                        </div>
+                      ) : menuState.error ? (
+                        <div className="venue-public-empty" role="alert">
+                          {t("Не удалось загрузить меню")}
+                        </div>
+                      ) : desktopSearchActive ? (
+                        <section
+                          className="venue-public-menu-category"
+                          aria-label={t("Результаты поиска")}
+                          aria-live="polite"
+                        >
+                          <h2>{t("Результаты поиска")}</h2>
+                          {searchResults.length ? (
+                            menuCards(searchResults)
+                          ) : (
+                            <div className="venue-public-empty">
+                              <Search size={28} />
+                              <h3>{t("Ничего не нашли")}</h3>
+                              <p>{t("Попробуйте другое название блюда")}</p>
+                            </div>
+                          )}
+                        </section>
+                      ) : mobileSearchActive && normalizedQuery && !shownCategories.length ? (
+                        <div className="venue-public-empty venue-search-empty" role="status">
+                          <SearchX size={30} aria-hidden="true" />
+                          <p>{t("В меню нет ничего похожего")}</p>
+                        </div>
+                      ) : shownCategories.length ? (
+                        shownCategories.map((category) => (
+                          <section
+                            ref={(node) => {
+                              categoryRefs.current[category.id] = node;
+                            }}
+                            className="venue-public-menu-category"
+                            key={category.id}
+                            id={`venue-menu-${category.id}`}
+                            aria-label={category.name}
+                          >
+                            <h2>{category.name}</h2>
+                            {menuCards(category.items)}
+                          </section>
+                        ))
+                      ) : (
+                        <div className="venue-public-empty">
+                          <Utensils size={24} />
+                          <p>{t("Меню этого заведения пока недоступно")}</p>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                }
+                {preorderMenuOpen && (
+                  <PreorderCart
+                    bookingSummary={bookingSummary}
                     venueName={venue.name}
-                    venueLogoURL={venue.logo_url}
-                    menu={menuState.categories}
-                    preorderEnabled={venue.preorder_enabled}
-                    onClose={closeBooking}
-                    onViewReservations={user ? onViewReservations : undefined}
-                  />
-                ) : (
-                  <DesktopBookingFlow
-                    ref={bookingFlowRef}
-                    key={`${venue.id}-${bookingFlowVersion}`}
-                    venueID={venue.id}
-                    venueName={venue.name}
-                    venueLogoURL={venue.logo_url}
-                    menu={menuState.categories}
-                    preorderEnabled={venue.preorder_enabled}
-                    user={user}
-                    quantities={preorderQuantities}
-                    onQuantityChange={changePreorderQuantity}
-                    menuModeOpen={preorderMenuOpen}
-                    onMenuModeChange={setPreorderMenuOpen}
                     venueAddress={[venue.address, venue.city].filter(Boolean).join(" · ")}
-                    onPreorderStart={setBookingSummary}
-                    onMenuUpdated={replaceMenu}
-                    onConfirmationClose={finishBooking}
-                    onViewReservations={onViewReservations}
+                    onBack={backToBookingDetails}
+                    quantities={preorderQuantities}
+                    selectedItems={preorderSelectedItems}
+                    unavailableItems={unavailablePreorderItems}
+                    allMenuItems={allMenuItems}
+                    count={preorderCount}
+                    totalLabel={preorderTotalLabel}
+                    onQuantityChange={changePreorderQuantity}
+                    onCheckout={() => {
+                      setPreorderMenuOpen(false);
+                      bookingFlowRef.current?.checkout();
+                    }}
+                    onBookWithoutPreorder={() => {
+                      setPreorderMenuOpen(false);
+                      bookingFlowRef.current?.bookWithoutPreorder();
+                    }}
                   />
                 )}
               </div>
-            )
-          ) : (
-            <aside
-              className="venue-booking-card venue-public-booking"
-              aria-labelledby="venue-booking-title"
-            >
-              <CalendarDays size={25} aria-hidden="true" />
-              <h2 id="venue-booking-title">{t("Бронирование")}</h2>
-              <p>{t("Онлайн-бронирование этого заведения пока недоступно")}</p>
-              <button type="button" className="button" disabled>
-                {t("Забронировать")}
-              </button>
-            </aside>
-          )}
-          {!tableOrder && !bookable && (
-            <div className="venue-mobile-booking-status" role="status">
-              <span>
-                <CalendarDays size={16} />
-                {t("Бронирование пока недоступно")}
-              </span>
             </div>
-          )}
+            {tableOrder ? (
+              tableOrder.panel
+            ) : bookable ? (
+              standalone && !reservationPage && mobileBooking ? null : (
+                <div
+                  ref={bookingOverlayRef}
+                  className={`venue-public-booking-shell ${bookingOpen ? "open" : ""}`}
+                  role={bookingOpen && mobileBooking ? "dialog" : undefined}
+                  aria-modal={(bookingOpen && mobileBooking) || undefined}
+                  aria-labelledby={bookingOpen && mobileBooking ? "venue-booking-title" : undefined}
+                >
+                  <button
+                    ref={bookingCloseRef}
+                    type="button"
+                    className="venue-mobile-booking-close"
+                    aria-label={t("Закрыть")}
+                    onClick={closeBooking}
+                  >
+                    <X size={24} />
+                  </button>
+                  {mobileBooking ? (
+                    <BookingPicker
+                      key={venue.id}
+                      venueID={venue.id}
+                      venueName={venue.name}
+                      venueAddress={[venue.address, venue.city].filter(Boolean).join(" · ")}
+                      venueLogoURL={venue.logo_url}
+                      menu={menuState.categories}
+                      preorderEnabled={venue.preorder_enabled}
+                      onClose={closeBooking}
+                      onViewReservations={user ? onViewReservations : undefined}
+                    />
+                  ) : (
+                    <DesktopBookingFlow
+                      ref={bookingFlowRef}
+                      key={`${venue.id}-${bookingFlowVersion}`}
+                      venueID={venue.id}
+                      venueName={venue.name}
+                      venueLogoURL={venue.logo_url}
+                      menu={menuState.categories}
+                      preorderEnabled={venue.preorder_enabled}
+                      user={user}
+                      quantities={preorderQuantities}
+                      onQuantityChange={changePreorderQuantity}
+                      menuModeOpen={preorderMenuOpen}
+                      onMenuModeChange={setPreorderMenuOpen}
+                      venueAddress={[venue.address, venue.city].filter(Boolean).join(" · ")}
+                      onPreorderStart={setBookingSummary}
+                      onMenuUpdated={replaceMenu}
+                      onConfirmationClose={finishBooking}
+                      onViewReservations={onViewReservations}
+                    />
+                  )}
+                </div>
+              )
+            ) : (
+              <aside
+                className="venue-booking-card venue-public-booking"
+                aria-labelledby="venue-booking-title"
+              >
+                <CalendarDays size={25} aria-hidden="true" />
+                <h2 id="venue-booking-title">{t("Бронирование")}</h2>
+                <p>{t("Онлайн-бронирование этого заведения пока недоступно")}</p>
+                <button type="button" className="button" disabled>
+                  {t("Забронировать")}
+                </button>
+              </aside>
+            )}
+            {!tableOrder && !bookable && (
+              <div className="venue-mobile-booking-status" role="status">
+                <span>
+                  <CalendarDays size={16} />
+                  {t("Бронирование пока недоступно")}
+                </span>
+              </div>
+            )}
+            {reviewsOpen && (
+              <VenueReviewsDialog
+                venue={venue}
+                reviews={reviewsState}
+                onRetry={retryReviews}
+                onClose={closeReviews}
+              />
+            )}
+          </article>
+          {/* Outside the article: mobile search hides the page, the dish card must still show. */}
           {detailItem && (
             <PublicMenuItemDialog
               key={detailItem.id}
@@ -831,15 +867,7 @@ export function VenueDetailsScreen({
               }
             />
           )}
-          {reviewsOpen && (
-            <VenueReviewsDialog
-              venue={venue}
-              reviews={reviewsState}
-              onRetry={retryReviews}
-              onClose={closeReviews}
-            />
-          )}
-        </article>
+        </>
       ) : state.error ? (
         <div className="dish-catalog-status" role="alert">
           <strong>
@@ -871,10 +899,8 @@ export function VenueDetailsScreen({
               tableOrder.onOpenCart();
             }}
           >
-            <span>
-              {t("Ваш заказ")} · {tableOrder.count}
-            </span>
             <strong>{tableOrder.totalLabel}</strong>
+            <ShoppingBag size={23} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -890,7 +916,7 @@ export function VenueDetailsScreen({
               else setBookingOpen(true);
             }}
           >
-            {t("Забронировать онлайн")}
+            {t("Забронировать стол")}
           </button>
           <button
             type="button"

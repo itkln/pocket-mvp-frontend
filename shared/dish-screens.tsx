@@ -46,7 +46,7 @@ export function VenueReservationPage() {
 }
 
 function TableEntryPage({ bill }: { bill: boolean }) {
-  const { qrToken, basePath, openSettings } = useDishShell();
+  const { qrToken, basePath, openSettings, openHistory } = useDishShell();
   if (!qrToken) return null;
   return (
     <TableEntry
@@ -55,6 +55,7 @@ function TableEntryPage({ bill }: { bill: boolean }) {
       basePath={basePath}
       billPage={bill}
       onSettings={openSettings}
+      onHistory={openHistory}
     />
   );
 }

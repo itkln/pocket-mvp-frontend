@@ -2,8 +2,8 @@
 
 import { History, Utensils } from "lucide-react";
 import type { TableOrder } from "../../../../lib/table-orders-api";
-import { localeTags, useI18n } from "../../i18n";
-import { statusLabels } from "./table-order-receipt";
+import { useI18n } from "../../i18n";
+import { orderDate, statusLabels } from "./table-order-receipt";
 
 export function TableHistoryList({
   orders,
@@ -47,12 +47,7 @@ export function TableHistoryList({
                     {t("Заказ")} №{entry.number}
                   </strong>
                   <time dateTime={entry.created_at}>
-                    {new Intl.DateTimeFormat(localeTags[locale], {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }).format(new Date(entry.created_at))}
+                    {orderDate(new Date(entry.created_at), locale, t)}
                   </time>
                 </span>
                 <span className="venue-table-history-amount">

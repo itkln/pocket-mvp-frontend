@@ -4,6 +4,7 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, Utensils } from "lucide-react";
 import type { PublicMenuItem } from "../../../../lib/public-catalog-api";
 import { useI18n } from "../../i18n";
 import { BookingSummary } from "../booking/booking-summary";
+import { dishesLabel } from "../booking/booking-dates";
 import { BookingProgress } from "../booking/booking-progress";
 import type { DesktopBookingSummary } from "../desktop-booking-flow";
 
@@ -20,7 +21,6 @@ export function PreorderCart({
   count,
   totalLabel,
   onQuantityChange,
-  onClear,
   onCheckout,
   onBookWithoutPreorder,
 }: {
@@ -36,7 +36,6 @@ export function PreorderCart({
   count: number;
   totalLabel: string;
   onQuantityChange: (id: string, delta: number) => void;
-  onClear: () => void;
   onCheckout: () => void;
   onBookWithoutPreorder: () => void;
 }) {
@@ -66,11 +65,7 @@ export function PreorderCart({
         )}
         <div className="venue-preorder-cart-heading">
           <h3>{t("Ваш предзаказ")}</h3>
-          {count > 0 && (
-            <button type="button" onClick={onClear}>
-              {t("Очистить")}
-            </button>
-          )}
+          {count > 0 && <span>{dishesLabel(t, count, locale)}</span>}
         </div>
         {count > 0 ? (
           <div className="venue-preorder-cart-items">

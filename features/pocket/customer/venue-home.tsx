@@ -5,7 +5,6 @@ import { useEffect, useState, type CSSProperties } from "react";
 import {
   CalendarDays,
   ChevronRight,
-  Globe,
   Info,
   MapPin,
   Menu,
@@ -21,7 +20,8 @@ import {
   type PublicVenue,
   type PublicMenuCategory,
 } from "../../../lib/public-catalog-api";
-import { localeOptions, useI18n } from "../i18n";
+import { useI18n } from "../i18n";
+import { LocaleFlag } from "./locale-flag";
 
 export function VenueHome({
   venueID,
@@ -106,8 +106,7 @@ export function VenueHome({
               aria-haspopup="dialog"
               onClick={() => onSettings("language")}
             >
-              <Globe size={19} />
-              <span>{localeOptions.find((option) => option.value === locale)?.short}</span>
+              <LocaleFlag locale={locale} size={22} />
             </button>
             <Link href={`${basePath}/menu?search=1`} aria-label={t("Поиск по меню")}>
               <Search size={23} />

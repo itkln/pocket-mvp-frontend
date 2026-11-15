@@ -147,6 +147,8 @@ export function GuestSettings({
   const [section, setSection] = useState<"profile" | "security" | "notifications" | null>(
     notifications ? "notifications" : (initialSection ?? null),
   );
+  // The e-mail or password editor open inside Security; the header back closes it first.
+  const [editor, setEditor] = useState<"email" | "password" | null>(null);
   return (
     <section className="dish-settings">
       <div className="dish-account-heading">
@@ -155,20 +157,30 @@ export function GuestSettings({
           className="dish-back-button"
           aria-label={t("Назад")}
           onClick={() =>
-            onBack ? onBack() : section && !notifications ? setSection(null) : onNavigate("profile")
+            editor
+              ? setEditor(null)
+              : onBack
+                ? onBack()
+                : section && !notifications
+                  ? setSection(null)
+                  : onNavigate("profile")
           }
         >
           <ArrowLeft size={26} />
         </button>
         <h1>
           {t(
-            section === "profile"
-              ? "Личные данные"
-              : section === "security"
-                ? "Безопасность"
-                : section === "notifications"
-                  ? "Уведомления"
-                  : "Настройки",
+            editor === "email"
+              ? "Изменить e-mail"
+              : editor === "password"
+                ? "Сменить пароль"
+                : section === "profile"
+                  ? "Личные данные"
+                  : section === "security"
+                    ? "Безопасность"
+                    : section === "notifications"
+                      ? "Уведомления"
+                      : "Настройки",
           )}
         </h1>
         <span />
@@ -179,6 +191,11 @@ export function GuestSettings({
             embedded
             key={section}
             initialSection={section}
+            onOpenSection={(next) => {
+              if (next === "profile" || next === "security") setSection(next);
+            }}
+            securityEditor={editor}
+            onSecurityEditorChange={setEditor}
             user={user}
             notify={notify}
             onLogout={onLogout}

@@ -222,6 +222,9 @@ describe("DesktopBookingFlow", () => {
     expect(screen.queryByRole("group", { name: "Чаевые" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Другая сумма" })).not.toBeInTheDocument();
     expect(screen.getByText("Итого к оплате").parentElement).toHaveTextContent("12,00");
+    expect(screen.getByText("1 блюдо")).toBeInTheDocument();
+    expect(screen.getByText("× 1")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Оплата" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Назад" }));
     expect(onMenuModeChange).toHaveBeenLastCalledWith(true);
     expect(createPublicReservation).not.toHaveBeenCalled();
@@ -236,5 +239,7 @@ describe("DesktopBookingFlow", () => {
       { menu_item_id: "pasta", quantity: 1, expected_price_minor: 1200 },
     ]);
     expect(await screen.findByText("Номер предзаказа: 42")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Бронь" })).toBeInTheDocument();
+    expect(screen.getByText("Паста × 1").parentElement).toHaveTextContent("12,00");
   });
 });

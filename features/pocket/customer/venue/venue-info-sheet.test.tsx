@@ -27,12 +27,7 @@ const venue: PublicVenue = {
 describe("VenueInfoSheet", () => {
   it("shows the contacts and weekly hours published in Vendor", () => {
     render(
-      <VenueInfoSheet
-        venue={venue}
-        illustration="restaurants"
-        anchorRef={createRef<HTMLDivElement>()}
-        onClose={vi.fn()}
-      />,
+      <VenueInfoSheet venue={venue} anchorRef={createRef<HTMLDivElement>()} onClose={vi.fn()} />,
     );
     const info = screen.getByRole("dialog", { name: "Информация о заведении" });
     expect(within(info).getByRole("link", { name: "+421 900 123 456" })).toHaveAttribute(
@@ -52,7 +47,6 @@ describe("VenueInfoSheet", () => {
     render(
       <VenueInfoSheet
         venue={{ ...venue, phone: undefined, email: undefined, opening_hours: undefined }}
-        illustration="restaurants"
         anchorRef={createRef<HTMLDivElement>()}
         onClose={vi.fn()}
       />,

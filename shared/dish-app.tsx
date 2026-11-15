@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter, usePathname, useSearchParams, useSelectedLayoutSegment } from "next/navigation";
-import { Menu, Search } from "lucide-react";
+import { CircleCheck, Menu, Search } from "lucide-react";
 import { getCurrentUser, logout, type AuthUser } from "../lib/auth-api";
 import { dishAuthPath } from "../lib/dish-auth-navigation";
 import { VenueOrderHistoryDialog } from "../features/pocket/customer/table/venue-order-history-dialog";
@@ -10,7 +10,6 @@ import { DishCatalogHeader } from "../features/pocket/customer/catalog-header";
 import { GuestProfileDialog } from "../features/pocket/customer/profile";
 import { useI18n } from "../features/pocket/i18n";
 import { VenueMenuSettings } from "../features/pocket/customer/venue-menu-settings";
-import { useMenuView } from "../features/pocket/customer/menu-view";
 import { DishNavigationContext } from "../features/pocket/customer/dish-navigation";
 import { TooltipContext } from "../features/pocket/ui";
 import { DishShellContext } from "./dish-shell-context";
@@ -42,7 +41,6 @@ export default function DishApp({
     segment = useSelectedLayoutSegment();
   const screen = dishScreen(segment, Boolean(qrToken));
   const { locale, t } = useI18n();
-  const [menuView, setMenuView] = useMenuView();
   const [settingsPage, setSettingsPage] = useState<"menu" | "language" | null>(null);
   const closeSettings = useCallback(() => setSettingsPage(null), [setSettingsPage]);
   const [user, setUser] = useState<AuthUser | null>(null),
@@ -129,6 +127,7 @@ export default function DishApp({
           signOut,
           editProfile: edit,
           openSettings: setSettingsPage,
+          openHistory: () => setHistoryOpen(true),
         }}
       >
         <div
@@ -137,9 +136,12 @@ export default function DishApp({
           <DishCatalogHeader
             user={user}
             screen={screen}
-            showSearch={!tableEntry}
             searchQuery={menuQuery}
-            onSearch={setMenuQuery}
+            onSearch={(value) => {
+              setMenuQuery(value);
+              // On the QR welcome and bill pages the search opens the table menu.
+              if (tableEntry) router.push(`${basePath}/menu`);
+            }}
             searchAutoFocus={params.get("search") === "1"}
             onNavigate={navigate}
             onLogin={() =>
@@ -194,20 +196,23 @@ export default function DishApp({
           {settingsPage && (
             <VenueMenuSettings
               initialPage={settingsPage}
-              view={menuView}
-              onViewChange={setMenuView}
               user={user}
               onClose={closeSettings}
+              onOpenHistory={venueID || qrToken ? () => setHistoryOpen(true) : undefined}
             />
           )}
           <TooltipContext.Provider value={false}>
             <main className="dish-main">
               <div className="dish-page">{children}</div>
             </main>
-            {user && historyOpen && (
+            {historyOpen && (
               <VenueOrderHistoryDialog
                 venueID={venueID}
                 qrToken={qrToken}
+                signedIn={Boolean(user)}
+                onSignIn={() =>
+                  router.push(dishAuthPath(locale, "login", `${pathname}${window.location.search}`))
+                }
                 onClose={() => setHistoryOpen(false)}
               />
             )}
@@ -223,8 +228,9 @@ export default function DishApp({
             )}
           </TooltipContext.Provider>
           {toast && (
-            <div className="toast" role="status">
-              {t(toast)}
+            <div className="toast dish-toast" role="status">
+              <CircleCheck size={16} aria-hidden="true" />
+              <span>{t(toast)}</span>
             </div>
           )}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CalendarDays, ChevronRight, ShoppingBag, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, ChevronRight, ShoppingBag, X } from "lucide-react";
 import {
   cancelCustomerReservation,
   isUpcomingReservation,
@@ -11,6 +11,7 @@ import {
 import { reservationStatusLabels as statusLabels } from "../reservation-status";
 import { APIError } from "../../../lib/api-client";
 import { localeTags, useI18n } from "../i18n";
+import type { Locale } from "../locales";
 import { Button } from "../ui";
 import { guestsLabel } from "./booking/booking-dates";
 import { CategoryFilterStrip } from "./filter-strip";
@@ -26,6 +27,22 @@ const cancellationMessages: Record<string, string> = {
   not_found: "Бронь не найдена. Обновите страницу.",
   unauthorized: "Войдите в аккаунт, чтобы отменить бронь.",
 };
+
+// "Show 4 bookings" with the plural form the locale needs.
+function showBookingsLabel(
+  t: (source: string, params: { count: number }) => string,
+  count: number,
+  locale: Locale,
+) {
+  const category = new Intl.PluralRules(locale === "ua" ? "uk" : locale).select(count);
+  const source =
+    category === "one"
+      ? "Показать {count} бронь"
+      : category === "few"
+        ? "Показать {count} брони"
+        : "Показать {count} броней";
+  return t(source, { count });
+}
 
 export function MyReservationsScreen({
   onVenue,
@@ -114,6 +131,29 @@ export function MyReservationsScreen({
       active: preorderFilter === option.value,
     })),
   ];
+  const filterGroups = [
+    {
+      label: "Статус брони",
+      value: statusFilter,
+      onChange: setStatusFilter,
+      options: statusOptions.map(({ value, label }) => ({ value, label: t(label) })),
+    },
+    {
+      label: "Заведение",
+      value: venueFilter,
+      onChange: setVenueFilter,
+      options: [
+        { value: "all", label: t("Все заведения") },
+        ...venues.map(([value, label]) => ({ value, label })),
+      ],
+    },
+    {
+      label: "Предзаказ",
+      value: preorderFilter,
+      onChange: setPreorderFilter,
+      options: preorderOptions.map(({ value, label }) => ({ value, label: t(label) })),
+    },
+  ];
   const selectQuickFilter = (value: string) => {
     if (value === "all") return resetFilters();
     const [group, choice] = value.split(":");
@@ -169,11 +209,10 @@ export function MyReservationsScreen({
             </span>
             {reservation.preorder_items.length > 0 && (
               <span className="my-reservation-card-preorder">
-                <ShoppingBag size={14} aria-hidden="true" />
-                {preorderTotal}
+                <ShoppingBag size={15} aria-hidden="true" />
+                {t("Предзаказ")} · {preorderTotal}
               </span>
             )}
-            <span>{t("Бронь №{code}", { code: reservation.code })}</span>
           </div>
         </div>
         <ChevronRight size={20} aria-hidden="true" />
@@ -201,88 +240,62 @@ export function MyReservationsScreen({
           />
           <dialog
             ref={filterDialog}
-            className="dish-picker-dialog"
+            className="my-reservations-filters"
             aria-labelledby="my-reservations-filter-title"
             onClick={(event) => {
               if (event.target === event.currentTarget) filterDialog.current?.close();
             }}
           >
-            <div className="dish-picker-content">
-              <div className="dish-picker-heading">
+            <div className="my-reservations-filters-content">
+              <span className="my-reservations-filters-handle" aria-hidden="true" />
+              <header className="my-reservations-filters-header">
                 <h2 id="my-reservations-filter-title">{t("Фильтры")}</h2>
                 <button
                   type="button"
-                  className="icon-button"
                   aria-label={t("Закрыть фильтры")}
                   onClick={() => filterDialog.current?.close()}
                 >
-                  <X size={20} />
+                  <X size={20} aria-hidden="true" />
                 </button>
-              </div>
-              <section className="dish-filter-group" aria-label={t("Статус брони")}>
-                <p className="dish-filter-category">{t("Статус брони")}</p>
-                <div className="dish-filter-options">
-                  {statusOptions.map(({ value, label }) => (
-                    <button
-                      type="button"
-                      key={value}
-                      aria-pressed={statusFilter === value}
-                      onClick={() => setStatusFilter(statusFilter === value ? "all" : value)}
-                    >
-                      {t(label)}
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <section className="dish-filter-group" aria-label={t("Заведение")}>
-                <p className="dish-filter-category">{t("Заведение")}</p>
-                <div className="dish-filter-options">
-                  <button
-                    type="button"
-                    aria-pressed={venueFilter === "all"}
-                    onClick={() => setVenueFilter("all")}
-                  >
-                    {t("Все заведения")}
-                  </button>
-                  {venues.map(([id, name]) => (
-                    <button
-                      type="button"
-                      key={id}
-                      aria-pressed={venueFilter === id}
-                      onClick={() => setVenueFilter(venueFilter === id ? "all" : id)}
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <section className="dish-filter-group" aria-label={t("Предзаказ")}>
-                <p className="dish-filter-category">{t("Предзаказ")}</p>
-                <div className="dish-filter-options">
-                  {preorderOptions.map(({ value, label }) => (
-                    <button
-                      type="button"
-                      key={value}
-                      aria-pressed={preorderFilter === value}
-                      onClick={() => setPreorderFilter(preorderFilter === value ? "all" : value)}
-                    >
-                      {t(label)}
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <div className="dish-picker-footer">
-                <button type="button" className="button secondary" onClick={resetFilters}>
+              </header>
+              {filterGroups.map(({ label, options, value: current, onChange }) => (
+                <section key={label} className="my-reservations-filter-group" aria-label={t(label)}>
+                  <h3>{t(label)}</h3>
+                  <div className="my-reservations-filter-chips">
+                    {options.map(({ value, label: optionLabel }) => {
+                      const pressed = current === value;
+                      return (
+                        <button
+                          type="button"
+                          key={value}
+                          aria-pressed={pressed}
+                          onClick={() => onChange(pressed ? "all" : value)}
+                        >
+                          {pressed && <Check size={18} strokeWidth={2.4} aria-hidden="true" />}
+                          {optionLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+              <footer className="my-reservations-filters-footer">
+                <button
+                  type="button"
+                  className="my-reservations-filters-reset"
+                  disabled={!filtersActive}
+                  onClick={resetFilters}
+                >
                   {t("Сбросить")}
                 </button>
                 <button
                   type="button"
-                  className="button primary"
+                  className="my-reservations-filters-apply"
                   onClick={() => filterDialog.current?.close()}
                 >
-                  {t("Показать")} ({filtered.length})
+                  {showBookingsLabel(t, filtered.length, locale)}
                 </button>
-              </div>
+              </footer>
             </div>
           </dialog>
           <p className="my-reservations-count" role="status">
@@ -456,35 +469,108 @@ function ReservationDetailsPanel({
           {t("Информация о брони")}
         </h2>
         <button type="button" aria-label={t("Закрыть")} onClick={close} disabled={pending}>
-          <X size={24} />
+          <X size={20} />
         </button>
       </header>
       <div className="my-reservation-panel-scroll">
-        <section className="my-reservation-panel-summary">
-          <time className="my-reservation-date" dateTime={reservation.starts_at}>
-            <span>{dateFormat({ month: "long" })}</span>
+        <section className="my-res-summary">
+          <time className="my-res-date" dateTime={reservation.starts_at}>
+            <span>{dateFormat({ month: "short" })}</span>
             <strong>{dateFormat({ day: "numeric" })}</strong>
           </time>
+          <div>
+            <h3>{reservation.venue_name}</h3>
+            <p>
+              {dateFormat({ hour: "2-digit", minute: "2-digit" })} ·{" "}
+              {t("Гостей: {count}", { count: reservation.guest_count })}
+            </p>
+            <small>{t("Бронь №{code}", { code: reservation.code })}</small>
+          </div>
+        </section>
+        <div className="my-res-status-row">
           <span className={`my-reservation-status ${reservation.status}`}>
             {t(statusLabels[reservation.status])}
           </span>
-          <h3>{reservation.venue_name}</h3>
-          <p>
-            {dateFormat({ hour: "2-digit", minute: "2-digit" })} ·{" "}
-            {t("Гостей: {count}", { count: reservation.guest_count })}
-          </p>
-          <small>
-            {dateFormat({ dateStyle: "long" })} · {t("Бронь №{code}", { code: reservation.code })}
-          </small>
-        </section>
+        </div>
         {cancelled && (
           <p className="my-reservation-cancel-success" role="status">
             {t(reservation.preorder_items.length ? "Бронь и предзаказ отменены" : "Бронь отменена")}
           </p>
         )}
+        <section className="my-res-info">
+          <div className="my-res-info-row">
+            <h3>{t("Комментарий к ресторану")}</h3>
+            <p className="my-reservation-comment-value">
+              {reservation.notes || t("Комментарий не указан")}
+            </p>
+          </div>
+          <div className="my-res-info-row my-reservation-contacts">
+            <h3>{t("Контакты")}</h3>
+            <strong>{reservation.guest_name}</strong>
+            {reservation.guest_phone && <span>{reservation.guest_phone}</span>}
+            {reservation.guest_email && <span>{reservation.guest_email}</span>}
+          </div>
+          <button
+            type="button"
+            className="my-res-info-row my-res-venue"
+            aria-label={t("Открыть заведение")}
+            onClick={() => {
+              onClose();
+              onVenue(reservation.venue_id);
+            }}
+          >
+            <span>
+              <span className="my-res-label">{t("Заведение")}</span>
+              <span>
+                {[reservation.venue_address, reservation.venue_city].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <span className="my-res-open">
+              {t("Открыть")}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </span>
+          </button>
+        </section>
+        <section className="my-res-preorder my-reservation-preorder">
+          <h3>
+            {t("Предзаказ")}
+            {reservation.preorder_order_number ? ` №${reservation.preorder_order_number}` : ""}
+          </h3>
+          {reservation.preorder_items.length ? (
+            <>
+              {reservation.preorder_status === "cancelled" && (
+                <p className="my-reservation-preorder-cancelled">{t("Предзаказ отменён")}</p>
+              )}
+              <ul>
+                {reservation.preorder_items.map((item, index) => (
+                  <li key={`${item.name}-${index}`}>
+                    <span>
+                      {item.name} × {item.quantity}
+                    </span>
+                    <span>{formatMoney(item.unit_price_minor * item.quantity)}</span>
+                  </li>
+                ))}
+              </ul>
+              {Boolean(reservation.preorder_tip_minor) && (
+                <div className="my-res-preorder-line">
+                  <span>{t("Чаевые")}</span>
+                  <span>{formatMoney(reservation.preorder_tip_minor!)}</span>
+                </div>
+              )}
+              <div className="my-res-preorder-total">
+                <span>
+                  {t("Итого")} · {t("оплата в заведении")}
+                </span>
+                <strong>{formatMoney(reservation.preorder_total_minor)}</strong>
+              </div>
+            </>
+          ) : (
+            <p>{t("Без предзаказа")}</p>
+          )}
+        </section>
         {confirming ? (
           <section
-            className="my-reservation-cancellation"
+            className="my-reservation-cancellation my-res-confirm"
             aria-labelledby="reservation-cancel-title"
             aria-busy={pending}
           >
@@ -524,95 +610,25 @@ function ReservationDetailsPanel({
               </Button>
             </div>
           </section>
+        ) : reservation.cancellation?.allowed ? (
+          <button
+            ref={cancellationTrigger}
+            type="button"
+            className="my-res-cancel"
+            onClick={() => setConfirming(true)}
+          >
+            {t("Отменить бронь")}
+          </button>
         ) : (
-          <>
-            {reservation.cancellation?.allowed ? (
-              <div className="my-reservation-cancellation">
-                <button
-                  ref={cancellationTrigger}
-                  type="button"
-                  className="button danger"
-                  onClick={() => setConfirming(true)}
-                >
-                  <X size={20} aria-hidden="true" />
-                  {t("Отменить бронь")}
-                </button>
-              </div>
-            ) : (
-              reservation.status === "confirmed" &&
-              reservation.cancellation?.reason && (
-                <p className="my-reservation-cancellation-unavailable">
-                  {t(
-                    cancellationMessages[reservation.cancellation.reason] ||
-                      cancellationMessages.cancellation_policy_unset,
-                  )}
-                </p>
-              )
-            )}
-            <section className="my-reservation-panel-section">
-              <h3>{t("Комментарий к ресторану")}</h3>
-              <p className="my-reservation-comment-value">
-                {reservation.notes || t("Комментарий не указан")}
-              </p>
-            </section>
-            <section className="my-reservation-panel-section my-reservation-contacts">
-              <h3>{t("Контакты")}</h3>
-              <strong>{reservation.guest_name}</strong>
-              {reservation.guest_phone && <span>{reservation.guest_phone}</span>}
-              {reservation.guest_email && <span>{reservation.guest_email}</span>}
-            </section>
-            <section className="my-reservation-panel-section">
-              <h3>{t("Заведение")}</h3>
-              <p>
-                {[reservation.venue_address, reservation.venue_city].filter(Boolean).join(" · ")}
-              </p>
-              <Button
-                kind="secondary"
-                icon={ArrowUpRight}
-                onClick={() => {
-                  onClose();
-                  onVenue(reservation.venue_id);
-                }}
-              >
-                {t("Открыть заведение")}
-              </Button>
-            </section>
-            <section className="my-reservation-panel-section my-reservation-preorder">
-              <h3>
-                {t("Предзаказ")}
-                {reservation.preorder_order_number ? ` №${reservation.preorder_order_number}` : ""}
-              </h3>
-              {reservation.preorder_items.length ? (
-                <>
-                  {reservation.preorder_status === "cancelled" && (
-                    <p className="my-reservation-preorder-cancelled">{t("Предзаказ отменён")}</p>
-                  )}
-                  <ul>
-                    {reservation.preorder_items.map((item, index) => (
-                      <li key={`${item.name}-${index}`}>
-                        <span>
-                          {item.name} × {item.quantity}
-                        </span>
-                        <strong>{formatMoney(item.unit_price_minor * item.quantity)}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                  {Boolean(reservation.preorder_tip_minor) && (
-                    <div>
-                      <span>{t("Чаевые")}</span>
-                      <strong>{formatMoney(reservation.preorder_tip_minor!)}</strong>
-                    </div>
-                  )}
-                  <div>
-                    <span>{t("Итого")}</span>
-                    <strong>{formatMoney(reservation.preorder_total_minor)}</strong>
-                  </div>
-                </>
-              ) : (
-                <p>{t("Без предзаказа")}</p>
+          reservation.status === "confirmed" &&
+          reservation.cancellation?.reason && (
+            <p className="my-reservation-cancellation-unavailable">
+              {t(
+                cancellationMessages[reservation.cancellation.reason] ||
+                  cancellationMessages.cancellation_policy_unset,
               )}
-            </section>
-          </>
+            </p>
+          )
         )}
       </div>
     </dialog>

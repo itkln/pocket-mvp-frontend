@@ -51,12 +51,16 @@ describe("AuthPage", () => {
       capabilities: ["customer"],
     });
     render(<AuthPage mode="login" product="dish" returnTo={returnTo} />);
-    for (const name of ["Зарегистрироваться", "Забыли пароль?"]) {
+    expect(screen.getByRole("heading", { name: "Pocket" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Запомнить меня")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Войти" })).toHaveClass("not-ready");
+    for (const name of ["Создать аккаунт", "Забыли пароль?"]) {
       const href = screen.getByRole("link", { name }).getAttribute("href")!;
       expect(new URL(href, "https://pocket.local").searchParams.get("returnTo")).toBe(returnTo);
     }
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "user@example.com" } });
     fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "a secure password" } });
+    expect(screen.getByRole("button", { name: "Войти" })).not.toHaveClass("not-ready");
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith(returnTo));
   });

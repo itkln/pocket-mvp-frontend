@@ -1,35 +1,39 @@
 "use client";
 
-import Image from "next/image";
 import { useContext, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, X } from "lucide-react";
 import { localeOptions, useI18n } from "../i18n";
+import { LocaleFlag } from "./locale-flag";
 import { replacePathLocale, type Locale } from "../locales";
 import { dishAuthPath } from "../../../lib/dish-auth-navigation";
 import type { AuthUser } from "../../../lib/auth-api";
 import { DishNavigationContext } from "./dish-navigation";
 import { DishAccountMenu } from "./dish-account-menu";
-import type { MenuView } from "./menu-view";
+
+// English names under the native ones on the language page (none for English itself).
+const englishNames: Partial<Record<Locale, string>> = {
+  ru: "Russian",
+  ua: "Ukrainian",
+  sk: "Slovak",
+};
 
 export function VenueMenuSettings({
-  view,
-  onViewChange,
   user,
   onClose,
+  onOpenHistory,
   initialPage = "menu",
 }: {
   initialPage?: "menu" | "language";
-  view: MenuView;
-  onViewChange: (view: MenuView) => void;
   user: AuthUser | null;
   onClose: () => void;
+  onOpenHistory?: () => void;
 }) {
   const { locale, setLocale, t } = useI18n();
   const router = useRouter();
   const dishNavigation = useContext(DishNavigationContext);
   const pathname = usePathname();
-  const [page, setPage] = useState<"menu" | "language" | "view">(initialPage);
+  const [page, setPage] = useState<"menu" | "language">(initialPage);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -68,7 +72,6 @@ export function VenueMenuSettings({
     onClose();
     router.push(user ? destination : dishAuthPath(locale, "login", destination));
   };
-  const tableMenu = (dishNavigation?.basePath ?? pathname).split("/")[2] === "qr";
   return (
     <dialog
       ref={dialogRef}
@@ -80,30 +83,43 @@ export function VenueMenuSettings({
       }}
     >
       <div className="dish-mobile-menu-shell">
-        <div className="dish-mobile-menu-heading">
-          <button
-            type="button"
-            className="dish-back-button"
-            aria-label={t("Назад")}
-            onClick={() => (page === "menu" ? onClose() : setPage("menu"))}
-          >
-            <ArrowLeft size={26} />
-          </button>
-          <h2>
-            {page === "menu" ? (
-              <span className="dish-menu-brand">
-                <Image src="/logo.svg" alt="" width={30} height={30} />
-                Pocket Dish
-              </span>
-            ) : (
-              t(page === "language" ? "Язык интерфейса" : "Вид меню")
-            )}
-          </h2>
-          <span aria-hidden="true" />
-        </div>
+        {page === "menu" ? (
+          <div className="dish-mobile-menu-heading dish-account-sheet-heading">
+            <h2>{t("Аккаунт")}</h2>
+            <button
+              type="button"
+              className="dish-account-sheet-close"
+              aria-label={t("Закрыть")}
+              onClick={onClose}
+            >
+              <X size={22} />
+            </button>
+          </div>
+        ) : (
+          <div className="dish-mobile-menu-heading dish-account-subpage-heading">
+            <button
+              type="button"
+              className="dish-back-button"
+              aria-label={t("Назад")}
+              onClick={() => (initialPage === "language" ? onClose() : setPage("menu"))}
+            >
+              <ArrowLeft size={22} />
+            </button>
+            <h2>{t("Язык интерфейса")}</h2>
+            <span aria-hidden="true" />
+          </div>
+        )}
         {page === "menu" ? (
           <DishAccountMenu
             onOpenLanguage={() => setPage("language")}
+            onOpenHistory={
+              onOpenHistory
+                ? () => {
+                    onClose();
+                    onOpenHistory();
+                  }
+                : undefined
+            }
             user={user}
             onNavigate={openAccountSection}
             onLogin={openAccount}
@@ -115,44 +131,32 @@ export function VenueMenuSettings({
                   }
                 : undefined
             }
-            view={view}
-            onOpenView={tableMenu ? () => setPage("view") : undefined}
           />
         ) : (
           <div className="dish-mobile-menu-content dish-mobile-menu-subpage">
             <section
-              className="dish-mobile-menu-card dish-mobile-selection-card"
-              aria-label={t(page === "language" ? "Язык интерфейса" : "Вид меню")}
+              className="dish-mobile-menu-card dish-mobile-selection-card dish-language-card"
+              aria-label={t("Язык интерфейса")}
             >
               <div className="dish-mobile-selection-options">
-                {page === "language"
-                  ? localeOptions.map((option) => (
-                      <button
-                        type="button"
-                        key={option.value}
-                        lang={option.value === "ua" ? "uk" : option.value}
-                        aria-pressed={locale === option.value}
-                        onClick={() => selectLanguage(option.value)}
-                      >
-                        <span>{option.label}</span>
-                        {locale === option.value && <Check size={19} aria-hidden="true" />}
-                      </button>
-                    ))
-                  : (["grid", "list"] as const).map((value) => (
-                      <button
-                        type="button"
-                        key={value}
-                        aria-label={t(value === "grid" ? "Показать сеткой" : "Показать списком")}
-                        aria-pressed={view === value}
-                        onClick={() => {
-                          onViewChange(value);
-                          onClose();
-                        }}
-                      >
-                        <span>{t(value === "grid" ? "Карточки" : "Список")}</span>
-                        {view === value && <Check size={19} aria-hidden="true" />}
-                      </button>
-                    ))}
+                {localeOptions.map((option) => (
+                  <button
+                    type="button"
+                    key={option.value}
+                    lang={option.value === "ua" ? "uk" : option.value}
+                    aria-pressed={locale === option.value}
+                    onClick={() => selectLanguage(option.value)}
+                  >
+                    <LocaleFlag locale={option.value} size={32} />
+                    <span className="dish-language-copy">
+                      <span>{option.label}</span>
+                      {englishNames[option.value] && (
+                        <small lang="en">{englishNames[option.value]}</small>
+                      )}
+                    </span>
+                    {locale === option.value && <Check size={20} aria-hidden="true" />}
+                  </button>
+                ))}
               </div>
             </section>
           </div>

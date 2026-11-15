@@ -29,7 +29,7 @@ describe("BookingConfirmation", () => {
           guestName="Denis Itkin"
           guestPhone="+421900123456"
           headingID="confirmation"
-          items={[{ id: "toast", name: "French toast", quantity: 1 }]}
+          items={[{ id: "toast", name: "French toast", quantity: 1, total: "€9.50" }]}
           onClose={onClose}
           onViewReservations={onViewReservations}
         />
@@ -48,7 +48,9 @@ describe("BookingConfirmation", () => {
     expect(screen.getByText(/20:30/)).toHaveTextContent(/2/);
     expect(screen.getByText(/ABC123/)).toBeInTheDocument();
     expect(screen.getByText("French toast × 1")).toBeInTheDocument();
-    expect(screen.getByText(/9.50/)).toBeInTheDocument();
+    expect(screen.getByText("French toast × 1").parentElement).toHaveTextContent("€9.50");
+    expect(screen.getByText("Pay at the venue").parentElement).toHaveTextContent("9.50");
+    expect(screen.getByText(/20:30/)).toHaveTextContent("2 guests");
     fireEvent.click(screen.getByRole("button", { name: "Back to venue" }));
     expect(onClose).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "My reservations" }));

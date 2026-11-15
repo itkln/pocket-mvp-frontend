@@ -9,7 +9,6 @@ import {
   List,
   Minus,
   Plus,
-  Utensils,
   X,
 } from "lucide-react";
 import { useMenuView } from "./menu-view";
@@ -41,6 +40,7 @@ import {
   type TimePeriod,
 } from "./booking/booking-dates";
 import { bookingNotes, BookingWishes } from "./booking/booking-wishes";
+import { BookingCheckout } from "./booking/booking-checkout";
 import { BookingProgress } from "./booking/booking-progress";
 import { CalendarPopover } from "./booking/calendar-popover";
 import { TimeSlotPicker } from "./booking/time-slot-picker";
@@ -52,10 +52,12 @@ export function BookingPicker({
   onClose,
   onViewReservations,
   venueName,
+  venueAddress,
   venueLogoURL,
 }: {
   venueID: string;
   venueName?: string;
+  venueAddress?: string;
   venueLogoURL?: string;
   menu?: PublicMenuCategory[];
   preorderEnabled?: boolean;
@@ -135,6 +137,12 @@ export function BookingPicker({
   }, [venueID]);
   const calendarRef = useRef<HTMLDivElement>(null);
   const formatter = new Intl.DateTimeFormat(localeTags[locale], {
+    day: "numeric",
+    month: locale === "sk" ? "long" : "short",
+    timeZone: "UTC",
+  });
+  const triggerFormatter = new Intl.DateTimeFormat(localeTags[locale], {
+    weekday: "short",
     day: "numeric",
     month: locale === "sk" ? "long" : "short",
     timeZone: "UTC",
@@ -353,6 +361,15 @@ export function BookingPicker({
     setActiveCategory(current);
   };
 
+  const detailsHint =
+    step !== "details" || loading || error || !current?.slots.length
+      ? ""
+      : !selectedSlot
+        ? t("Выберите время, чтобы продолжить")
+        : guestName.trim().length < 2 || guestPhone.trim().length < 5
+          ? t("Введите имя и телефон")
+          : "";
+  const visitSummary = `${date ? formatter.format(asDay(date)) : ""} · ${time} · ${guestsLabel(t, guests, locale)}`;
   const heading = (
     <div className="venue-booking-heading">
       {step !== "details" && !confirmed && (
@@ -366,22 +383,39 @@ export function BookingPicker({
           <ArrowLeft size={22} />
         </button>
       )}
-      <h2 ref={headingRef} tabIndex={-1} id="venue-booking-title">
-        {t(
-          !confirmed && step === "checkout"
-            ? "Подтверждение брони"
-            : step === "preorder" && !confirmed
-              ? "Предзаказ блюд"
-              : "Бронирование",
-        )}
-      </h2>
-      {!confirmed && onClose && (
+      {step === "preorder" && !confirmed ? (
+        <>
+          <div className="mobile-booking-heading-copy">
+            <h2 ref={headingRef} tabIndex={-1} id="venue-booking-title">
+              {t("Предзаказ блюд")}
+            </h2>
+            <p>{visitSummary}</p>
+          </div>
+          {preorderEnabled && (
+            <span className="mobile-booking-step-count">{t("{step} из 3", { step: 2 })}</span>
+          )}
+        </>
+      ) : (
+        <h2 ref={headingRef} tabIndex={-1} id={confirmed ? undefined : "venue-booking-title"}>
+          {t(
+            confirmed
+              ? "Бронь"
+              : step === "checkout"
+                ? "Подтверждение брони"
+                : "Забронировать стол",
+          )}
+        </h2>
+      )}
+      {step !== "preorder" && onClose && (
         <button
           type="button"
           className="mobile-booking-inline-close"
           aria-label={t("Закрыть")}
           disabled={submitting}
-          onClick={onClose}
+          onClick={() => {
+            if (confirmed) clearSavedPublicReservation(venueID);
+            onClose();
+          }}
         >
           <X size={24} />
         </button>
@@ -394,10 +428,12 @@ export function BookingPicker({
       className={`venue-booking-card venue-public-booking mobile-booking-flow ${step !== "details" && !confirmed ? "preorder-step" : ""} ${confirmed ? "confirmation-open" : step === "details" ? "details-step" : ""}`}
       aria-labelledby="venue-booking-title"
     >
-      {!confirmed && step !== "details" && (
+      {(confirmed || step !== "details") && (
         <header className="mobile-booking-step-heading">
           {heading}
-          {preorderEnabled && <BookingProgress step={step === "preorder" ? 2 : 3} />}
+          {preorderEnabled && !confirmed && (
+            <BookingProgress step={step === "preorder" ? 2 : 3} compact={step === "preorder"} />
+          )}
         </header>
       )}
       {confirmed ? (
@@ -430,18 +466,13 @@ export function BookingPicker({
             id,
             quantity,
             name: item?.name ?? t("Блюдо недоступно"),
+            total: item ? formatMoney(item.price_minor * quantity, item.currency) : undefined,
           }))}
         />
       ) : (
         <>
           {step === "preorder" && (
             <div className={`mobile-preorder-top${preorderScrolled ? " is-scrolled" : ""}`}>
-              <div className="mobile-preorder-summary">
-                <strong>
-                  {date ? formatter.format(asDay(date)) : ""} · {time}
-                </strong>
-                <span>{t("Гостей: {count}", { count: guests })}</span>
-              </div>
               {step === "preorder" && categories.length > 0 && (
                 <nav
                   ref={categoryNavRef}
@@ -499,7 +530,7 @@ export function BookingPicker({
                         onClick={() => setCalendarOpen((value) => !value)}
                       >
                         <CalendarDays size={17} />
-                        <span>{date ? formatter.format(asDay(date)) : t("Дата")}</span>
+                        <span>{date ? triggerFormatter.format(asDay(date)) : t("Дата")}</span>
                         <ChevronDown className="venue-date-chevron" size={16} />
                       </button>
                       {calendarOpen && month && (
@@ -570,15 +601,6 @@ export function BookingPicker({
                 </section>
                 {!loading && !error && Boolean(current?.slots.length) && (
                   <>
-                    {selectedSlot && (
-                      <BookingWishes
-                        wishes={wishes}
-                        comment={comment}
-                        onWishesChange={setWishes}
-                        onCommentChange={setComment}
-                      />
-                    )}
-
                     <div className="venue-booking-contact">
                       <h3>{t("Контакты")}</h3>
                       <label>
@@ -611,6 +633,14 @@ export function BookingPicker({
                         />
                       </label>
                     </div>
+                    {selectedSlot && (
+                      <BookingWishes
+                        wishes={wishes}
+                        comment={comment}
+                        onWishesChange={setWishes}
+                        onCommentChange={setComment}
+                      />
+                    )}
                   </>
                 )}
               </>
@@ -656,59 +686,25 @@ export function BookingPicker({
               </>
             ) : (
               <div className="mobile-booking-review desktop-booking-checkout">
-                <div className="desktop-booking-summary">
-                  <strong>{venueName ?? t("Бронирование")}</strong>
-                  <span>
-                    {date ? longFormatter.format(asDay(date)) : ""} · {time} ·{" "}
-                    {t("Гостей: {count}", { count: guests })}
-                  </span>
-                </div>
-                <h3>{t("Ваш предзаказ")}</h3>
-                <div className="desktop-booking-review-items">
-                  {selectedItems.map(({ id, quantity, item }) => (
-                    <article key={id}>
-                      <div
-                        className="desktop-booking-item-image"
-                        role={item?.image_url ? "img" : undefined}
-                        aria-label={item?.image_url ? item.name : undefined}
-                        style={
-                          item?.image_url
-                            ? { backgroundImage: `url(${JSON.stringify(item.image_url)})` }
-                            : undefined
-                        }
-                      >
-                        {!item?.image_url && <Utensils size={20} aria-hidden="true" />}
-                      </div>
-                      <span>
-                        {item?.name ?? t("Блюдо недоступно")} × {quantity}
-                      </span>
-                      <strong>
-                        {item ? formatMoney(item.price_minor * quantity, item.currency) : ""}
-                      </strong>
-                    </article>
-                  ))}
-                </div>
-                <div className="desktop-booking-total">
-                  <span>{t("Итого к оплате")}</span>
-                  <strong>{formatMoney(preorderTotal)}</strong>
-                </div>
-                <div className="desktop-booking-account">
-                  <h3>{t("Контакты")}</h3>
-                  <strong>{guestName.trim()}</strong>
-                  <span>{guestPhone.trim()}</span>
-                  {guestEmail.trim() && <span>{guestEmail.trim()}</span>}
-                </div>
-                {(comment.trim() || wishes.length > 0) && (
-                  <div className="desktop-booking-notes">
-                    <h3>{t("Комментарий к ресторану")}</h3>
-                    <p>{bookingNotes(wishes, comment, t)}</p>
-                  </div>
-                )}
-                <div className="desktop-booking-payment">
-                  <h3>{t("Оплата предзаказа")}</h3>
-                  <strong>{t("Оплата в заведении")}</strong>
-                  <p>{t("Онлайн-оплата пока недоступна. Предзаказ сохранится вместе с бронью.")}</p>
-                </div>
+                <BookingCheckout
+                  venueName={venueName ?? t("Бронь")}
+                  venueAddress={venueAddress}
+                  date={date}
+                  time={time}
+                  guests={guests}
+                  lines={selectedItems}
+                  totalLabel={formatMoney(preorderTotal)}
+                  formatLine={(item, quantity) =>
+                    formatMoney(item.price_minor * quantity, item.currency)
+                  }
+                  name={guestName}
+                  phone={guestPhone}
+                  email={guestEmail}
+                  notes={
+                    wishes.length > 0 || comment.trim() ? bookingNotes(wishes, comment, t) : ""
+                  }
+                  onEdit={() => changeStep("details")}
+                />
               </div>
             )}
           </div>
@@ -744,14 +740,16 @@ export function BookingPicker({
                   {submitting
                     ? t("Сохраняем бронь...")
                     : step === "details" && preorderEnabled
-                      ? t("Продолжить")
+                      ? t("Продолжить к предзаказу")
                       : step === "preorder" && selectedItems.length > 0
-                        ? t("Продолжить к оплате")
+                        ? t("Продолжить")
                         : submitError.includes(t("Цена изменилась"))
                           ? t("Подтвердить новую сумму")
                           : step === "preorder"
                             ? t("Забронировать без предзаказа")
-                            : t("Забронировать")}
+                            : step === "checkout"
+                              ? t("Подтвердить бронь")
+                              : t("Забронировать стол")}
                 </span>
                 {step === "preorder" && selectedItems.length > 0 && (
                   <strong>{formatMoney(preorderTotal)}</strong>
@@ -773,6 +771,7 @@ export function BookingPicker({
                 </button>
               )}
             </div>
+            {detailsHint && <p className="desktop-booking-hint">{detailsHint}</p>}
           </div>
           {step === "preorder" && detailItem && (
             <PublicMenuItemDialog

@@ -61,6 +61,8 @@ export type TableBill = {
   items: {
     order_id: string;
     order_number: number;
+    // Missing when the dish has left the menu (or on older servers).
+    menu_item_id?: string;
     name: string;
     quantity: number;
     unit_price_minor: number;

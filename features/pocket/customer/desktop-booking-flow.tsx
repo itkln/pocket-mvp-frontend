@@ -1,17 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  CalendarDays,
-  ChevronDown,
-  Minus,
-  Pencil,
-  Plus,
-  ShoppingBag,
-  UserRound,
-  X,
-} from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronDown, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import type { AuthUser } from "../../../lib/auth-api";
 import { APIError } from "../../../lib/api-client";
 import { createReservationKey } from "../../../lib/reservation-key";
@@ -39,7 +29,7 @@ import {
 import { bookingNotes, BookingWishes } from "./booking/booking-wishes";
 import { BookingProgress } from "./booking/booking-progress";
 import { CalendarPopover } from "./booking/calendar-popover";
-import { BookingSummary } from "./booking/booking-summary";
+import { BookingCheckout } from "./booking/booking-checkout";
 import { TimeSlotPicker } from "./booking/time-slot-picker";
 
 type Step = "schedule" | "details" | "preorder" | "checkout";
@@ -464,44 +454,49 @@ export const DesktopBookingFlow = forwardRef<
         role={step === "details" || step === "checkout" || confirmed ? "dialog" : undefined}
         aria-modal={step === "details" || step === "checkout" || Boolean(confirmed) || undefined}
       >
-        {!confirmed && (
-          <header className="desktop-booking-header">
-            {step !== "schedule" && step !== "details" && !confirmed && (
-              <button type="button" aria-label={t("Назад")} onClick={goBack}>
-                <ArrowLeft size={19} />
-              </button>
-            )}
+        <header className="desktop-booking-header">
+          {step !== "schedule" && step !== "details" && !confirmed && (
+            <button type="button" aria-label={t("Назад")} onClick={goBack}>
+              <ArrowLeft size={19} />
+            </button>
+          )}
+          {confirmed ? (
+            <h2>{t("Бронь")}</h2>
+          ) : (
             <h2 id="venue-desktop-booking-title">
-              {confirmed
-                ? t("Бронь подтверждена")
-                : step === "preorder"
-                  ? t("Предзаказ")
-                  : step === "checkout"
-                    ? t("Подтверждение брони")
-                    : t("Забронировать стол")}
+              {step === "preorder"
+                ? t("Предзаказ")
+                : step === "checkout"
+                  ? t("Подтверждение брони")
+                  : t("Забронировать стол")}
             </h2>
-            {(step === "details" || step === "checkout") && (
-              <button
-                ref={detailsCloseRef}
-                type="button"
-                className="desktop-booking-close"
-                aria-label={t("Закрыть")}
-                disabled={submitting}
-                onClick={() => {
-                  if (step === "checkout") {
-                    goBack();
-                    return;
-                  }
-                  setStep("schedule");
-                  setCalendarOpen(false);
-                  scheduleTriggerRef.current?.focus();
-                }}
-              >
-                <X size={22} />
-              </button>
-            )}
-          </header>
-        )}
+          )}
+          {(step === "details" || step === "checkout" || confirmed) && (
+            <button
+              ref={detailsCloseRef}
+              type="button"
+              className="desktop-booking-close"
+              aria-label={t("Закрыть")}
+              disabled={submitting}
+              onClick={() => {
+                if (confirmed) {
+                  clearSavedPublicReservation(venueID);
+                  onConfirmationClose();
+                  return;
+                }
+                if (step === "checkout") {
+                  goBack();
+                  return;
+                }
+                setStep("schedule");
+                setCalendarOpen(false);
+                scheduleTriggerRef.current?.focus();
+              }}
+            >
+              <X size={22} />
+            </button>
+          )}
+        </header>
         {!confirmed && preorderEnabled && (step !== "preorder" || !menuModeOpen) && (
           <BookingProgress step={step === "checkout" ? 3 : step === "preorder" ? 2 : 1} />
         )}
@@ -527,6 +522,7 @@ export const DesktopBookingFlow = forwardRef<
               id,
               quantity,
               name: item?.name ?? t("Блюдо недоступно"),
+              total: item ? formatMoney(item.price_minor * quantity, item.currency) : undefined,
             }))}
             onClose={() => {
               clearSavedPublicReservation(venueID);
@@ -770,87 +766,28 @@ export const DesktopBookingFlow = forwardRef<
             )}
             {step === "checkout" && (
               <div className="desktop-booking-checkout">
-                <BookingSummary
+                <BookingCheckout
                   venueName={venueName}
                   venueAddress={venueAddress}
                   date={date}
                   time={time}
                   guests={guests}
+                  lines={selectedItems}
+                  totalLabel={formatMoney(totalMinor)}
+                  formatLine={(item, quantity) =>
+                    formatMoney(item.price_minor * quantity, item.currency)
+                  }
+                  name={contactName}
+                  phone={contactPhone}
+                  email={contactEmail}
+                  notes={
+                    wishes.length > 0 || comment.trim() ? bookingNotes(wishes, comment, t) : ""
+                  }
                   onEdit={() => {
                     setStep("details");
                     setSubmitError("");
                   }}
                 />
-                <h3>{t("Ваш предзаказ")}</h3>
-                <div className="desktop-booking-review-items">
-                  {selectedItems.map(({ id, quantity, item }) => (
-                    <article key={id}>
-                      {item?.image_url ? (
-                        <div
-                          className="desktop-booking-item-image"
-                          role="img"
-                          aria-label={item.name}
-                          style={{ backgroundImage: `url(${JSON.stringify(item.image_url)})` }}
-                        />
-                      ) : (
-                        <div className="desktop-booking-item-image placeholder">
-                          <ShoppingBag size={20} aria-hidden="true" />
-                        </div>
-                      )}
-                      <span>
-                        {item?.name ?? t("Блюдо недоступно")} × {quantity}
-                      </span>
-                      <strong>
-                        {item ? formatMoney(item.price_minor * quantity, item.currency) : ""}
-                      </strong>
-                    </article>
-                  ))}
-                </div>
-                <div className="desktop-booking-total">
-                  <span>{t("Итого к оплате")}</span>
-                  <strong>{formatMoney(totalMinor)}</strong>
-                </div>
-                <div className="desktop-booking-account">
-                  <h3>{t("Контакты")}</h3>
-                  <div className="desktop-booking-contact-card">
-                    <span className="desktop-booking-contact-avatar">
-                      <UserRound size={18} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <strong>{contactName.trim()}</strong>
-                      <span>
-                        {[contactPhone.trim(), contactEmail.trim()].filter(Boolean).join(" · ")}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={t("Изменить контакты")}
-                      onClick={() => {
-                        setStep("details");
-                        setSubmitError("");
-                      }}
-                    >
-                      <Pencil size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                {(wishes.length > 0 || comment.trim()) && (
-                  <div className="desktop-booking-notes">
-                    <h3>{t("Комментарий к ресторану")}</h3>
-                    <p>{bookingNotes(wishes, comment, t)}</p>
-                  </div>
-                )}
-                <section className="desktop-booking-payment desktop-booking-payment-section">
-                  <h3>{t("Оплата предзаказа")}</h3>
-                  <div className="desktop-booking-payment-choice">
-                    <div>
-                      <strong>{t("Оплата в заведении")}</strong>
-                      <p>
-                        {t("Онлайн-оплата пока недоступна. Предзаказ сохранится вместе с бронью.")}
-                      </p>
-                    </div>
-                  </div>
-                </section>
                 {submitError && (
                   <p className="venue-booking-submit-error" role="alert">
                     {t(submitError)}

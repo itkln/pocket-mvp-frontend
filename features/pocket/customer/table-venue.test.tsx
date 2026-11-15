@@ -116,6 +116,28 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("QR table ordering on the venue page", () => {
+  it("filters the mobile menu in place while searching and still opens dish details", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    show();
+    await screen.findByRole("button", { name: "Подробнее о блюде: Паста" });
+    fireEvent.click(screen.getByRole("button", { name: "Поиск по меню" }));
+    const input = screen.getByRole("searchbox", { name: "Поиск по меню" });
+    // Before typing the whole menu stays, with its category tabs.
+    expect(screen.getByRole("navigation", { name: "Категории меню" })).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "сыр" } });
+    expect(screen.getByRole("region", { name: "Еда" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Подробнее о блюде: Паста" }));
+    const dialog = screen.getByRole("dialog", { name: "Паста" });
+    // The page article is hidden during mobile search, so the card must not live inside it.
+    expect(dialog.closest("article")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть" }));
+    fireEvent.change(input, { target: { value: "нет такого" } });
+    expect(screen.getByRole("status")).toHaveTextContent("В меню нет ничего похожего");
+    expect(screen.queryByRole("region", { name: "Еда" })).not.toBeInTheDocument();
+  });
   it("restores the mobile menu as a saved list without losing quantities or dish details", async () => {
     vi.stubGlobal(
       "matchMedia",
@@ -142,47 +164,43 @@ describe("QR table ordering on the venue page", () => {
       ),
     ).toHaveClass("venue-public-menu-list");
   });
-  it("recalculates percentage tips with quantities, rejects invalid custom amounts and preserves the confirmed payload on retry", async () => {
+  it("tracks a just sent order in the history details from the confirmation", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Добавить Паста" }));
+    fireEvent.click(cart().getByRole("button", { name: /^Отправить заказ/ }));
+    await waitFor(() =>
+      expect(cart().getByRole("heading", { name: "Заказ отправлен" })).toBeInTheDocument(),
+    );
+    // The desktop side panel has no menu to return to: the menu is already beside it.
+    expect(cart().queryByRole("button", { name: "Вернуться в меню" })).not.toBeInTheDocument();
+    fireEvent.click(cart().getByRole("button", { name: "Отследить заказ" }));
+    const history = within(screen.getByRole("dialog", { name: "История заказов в заведении" }));
+    expect(history.getByRole("heading", { name: "Заказ №42" })).toBeInTheDocument();
+    expect(history.getByRole("region", { name: "Чек заказа" })).toHaveTextContent("Паста");
+  });
+  it("sends table orders without a tip and preserves the confirmed payload on retry", async () => {
     vi.mocked(createTableOrder).mockRejectedValueOnce(new Error("network"));
     vi.mocked(createTableOrder).mockResolvedValueOnce({
       ...receipt,
-      tip_minor: 123,
       subtotal_minor: 2400,
-      total_minor: 2523,
+      total_minor: 2400,
     });
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Добавить Паста" }));
-    expect(cart().getByRole("button", { name: "Нет" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(cart().getByRole("button", { name: "10%" }));
-    expect(cart().queryByRole("dialog")).not.toBeInTheDocument();
-    expect(
-      cart().getByRole("button", { name: /^Отправить заказ/ }).parentElement,
-    ).toHaveTextContent("13,20");
     fireEvent.click(cart().getByRole("button", { name: "Добавить Паста" }));
+    // The tip is chosen on the final table bill, not per order.
+    expect(cart().queryByRole("group", { name: "Чаевые" })).not.toBeInTheDocument();
+    expect(cart().queryByRole("button", { name: "10%" })).not.toBeInTheDocument();
     expect(
       cart().getByRole("button", { name: /^Отправить заказ/ }).parentElement,
-    ).toHaveTextContent("26,40");
-    fireEvent.click(cart().getByRole("button", { name: "Другая сумма" }));
-    const custom = cart().getByRole("textbox", { name: "Сумма чаевых · EUR" });
-    fireEvent.change(custom, { target: { value: "-1" } });
-    expect(cart().getByRole("button", { name: "Сохранить" })).toBeDisabled();
-    expect(createTableOrder).not.toHaveBeenCalled();
-    fireEvent.change(custom, { target: { value: "1,23" } });
-    fireEvent.click(cart().getByRole("button", { name: "Сохранить" }));
-    expect(
-      cart().getByRole("button", { name: /^Отправить заказ/ }).parentElement,
-    ).toHaveTextContent("25,23");
+    ).toHaveTextContent("24,00");
     fireEvent.click(cart().getByRole("button", { name: /^Отправить заказ/ }));
     await cart().findByRole("alert");
     const first = vi.mocked(createTableOrder).mock.calls[0][0];
-    expect(first).toMatchObject({
-      tip: { mode: "custom", amount_minor: 123 },
-      expected_total_minor: 2523,
-    });
+    expect(first).toMatchObject({ tip: { mode: "none" }, expected_total_minor: 2400 });
     fireEvent.click(cart().getByRole("button", { name: /^Отправить заказ/ }));
-    await cart().findByText("Заказ отправлен №42");
+    await cart().findByRole("heading", { name: "Заказ отправлен" });
     expect(vi.mocked(createTableOrder).mock.calls[1][0]).toEqual(first);
-    expect(cart().getByRole("region", { name: "Чек заказа" })).toHaveTextContent("Чаевые1,23");
   });
   it("shows the real menu including non-preorder categories, details and table cart without reservation controls", async () => {
     show();
@@ -254,19 +272,22 @@ describe("QR table ordering on the venue page", () => {
     await act(async () => reject(new Error("network")));
     expect(notify).not.toHaveBeenCalled();
     fireEvent.click(cart().getByRole("button", { name: /^Отправить заказ/ }));
-    await waitFor(() => expect(cart().getByText("Заказ отправлен №42")).toBeInTheDocument());
+    await cart().findByRole("heading", { name: "Заказ отправлен" });
     expect(notify).toHaveBeenCalledExactlyOnceWith("Ваш заказ отправлен в обработку");
     expect(cart().getByRole("region", { name: "Чек заказа" })).toHaveTextContent(
-      "Ваш заказ отправлен в обработку",
+      "Кухня уже получила его",
     );
+    expect(cart().getByText("№42")).toBeInTheDocument();
     expect(cart().getByRole("region", { name: "Чек заказа" })).toHaveTextContent("Паста");
     expect(vi.mocked(createTableOrder).mock.calls[1][0]).toEqual(input);
     expect(cart().queryByRole("button", { name: /^Отправить заказ/ })).not.toBeInTheDocument();
     view.unmount();
     vi.mocked(lookupTableOrder).mockResolvedValue({ ...receipt, status: "preparing" });
     show();
-    await waitFor(() => expect(cart().getByText("Готовится №42")).toBeInTheDocument());
-    expect(cart().queryByText("Ваш заказ отправлен в обработку")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(cart().getByRole("heading", { name: "Готовится" })).toBeInTheDocument(),
+    );
+    expect(cart().queryByText(/Кухня уже получила его/)).not.toBeInTheDocument();
     expect(lookupTableOrder).toHaveBeenLastCalledWith(
       token,
       input.idempotency_key,
@@ -290,7 +311,6 @@ describe("QR table ordering on the venue page", () => {
     expect(cart().getByLabelText("Комментарий к заказу")).toBeDisabled();
     expect(cart().getByRole("button", { name: "Убрать Паста" })).toBeDisabled();
     expect(cart().getByRole("button", { name: "Добавить Паста" })).toBeDisabled();
-    expect(cart().getByRole("button", { name: "10%" })).toBeDisabled();
     expect(cart().getByRole("status")).toHaveTextContent("заказ не продублируется");
     first.unmount();
     show();
@@ -298,7 +318,7 @@ describe("QR table ordering on the venue page", () => {
     expect(cart().getByLabelText("Комментарий к заказу")).toHaveValue("Без лука");
     expect(cart().getByLabelText("Комментарий к заказу")).toBeDisabled();
     fireEvent.click(cart().getByRole("button", { name: /^Отправить заказ/ }));
-    await cart().findByText("Заказ отправлен №42");
+    await cart().findByRole("heading", { name: "Заказ отправлен" });
     expect(vi.mocked(createTableOrder).mock.calls[1][0]).toEqual(input);
     expect(JSON.parse(sessionStorage.getItem(`pocket:table-cart:${token}`)!).quantities).toEqual(
       {},
@@ -324,7 +344,9 @@ describe("QR table ordering on the venue page", () => {
     );
     vi.mocked(lookupTableOrder).mockResolvedValue(receipt);
     show();
-    await waitFor(() => expect(cart().getByText("Заказ отправлен №42")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(cart().getByRole("heading", { name: "Заказ отправлен" })).toBeInTheDocument(),
+    );
     expect(createTableOrder).not.toHaveBeenCalled();
     expect(JSON.parse(sessionStorage.getItem(`pocket:table-cart:${token}`)!).quantities).toEqual(
       {},
@@ -497,7 +519,8 @@ describe("QR table ordering on the venue page", () => {
     ).toHaveLength(2);
     first.unmount();
     show();
-    await waitFor(() => expect(cart().getByText("Готовится №43")).toBeInTheDocument());
+    await waitFor(() => expect(cart().getByText("№43")).toBeInTheDocument());
+    expect(cart().getByRole("heading", { name: "Готовится" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Добавить Паста" }));
     fireEvent.change(cart().getByLabelText("Комментарий к заказу"), {
       target: { value: "Новая порция" },
@@ -510,6 +533,16 @@ describe("QR table ordering on the venue page", () => {
     fireEvent.click(history.getByRole("button", { name: /Заказ №42.*Готовится/ }));
     expect(history.getByRole("region", { name: "Чек заказа" })).toHaveTextContent("12,00");
     expect(history.getByRole("region", { name: "Чек заказа" })).toHaveTextContent("Паста");
+    // The details track the order step by step; the receipt opens from the bottom drawer.
+    expect(history.getByText("Готовится на кухне").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    const receiptToggle = history.getByRole("button", { name: /Чек.*12,00/ });
+    expect(receiptToggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(receiptToggle);
+    expect(receiptToggle).toHaveAttribute("aria-expanded", "true");
+    expect(history.getByRole("button", { name: "Повторить заказ" })).toBeInTheDocument();
     fireEvent.click(history.getByRole("button", { name: "Назад к истории заказов" }));
     expect(history.getByRole("button", { name: /Заказ №43/ })).toBeInTheDocument();
     fireEvent.click(history.getByRole("button", { name: "Закрыть" }));

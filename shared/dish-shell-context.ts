@@ -16,6 +16,8 @@ export type DishShell = {
   signOut: () => void;
   editProfile: () => void;
   openSettings: (page: "menu" | "language") => void;
+  // Order history of this venue; guests who are not signed in are asked to sign in.
+  openHistory: () => void;
 };
 
 export const DishShellContext = createContext<DishShell | null>(null);

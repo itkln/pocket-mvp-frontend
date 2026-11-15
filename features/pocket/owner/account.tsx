@@ -11,8 +11,12 @@ import {
 import {
   Bell,
   Camera,
+  ChevronRight,
+  KeyRound,
+  Mail,
   Eye,
   EyeOff,
+  Lock,
   LogOut,
   MonitorSmartphone,
   ShieldCheck,
@@ -42,6 +46,9 @@ export function AccountScreen({
   embedded = false,
   onProfileSaved,
   interfaceSettings = false,
+  onOpenSection,
+  securityEditor,
+  onSecurityEditorChange,
 }: {
   user: AuthUser;
   notify: (message: string) => void;
@@ -52,6 +59,11 @@ export function AccountScreen({
   onProfileSaved?: () => void;
   // Vendor shows the "Interface" section with device settings such as animations.
   interfaceSettings?: boolean;
+  // Lets the host switch sections itself (Dish keeps its page title in sync).
+  onOpenSection?: (section: AccountSection) => void;
+  // Dish drives the e-mail/password editors from its own header (back button and title).
+  securityEditor?: "email" | "password" | null;
+  onSecurityEditorChange?: (editor: "email" | "password" | null) => void;
 }) {
   const { t } = useI18n();
   const errorMessage = useLocalizedError();
@@ -66,8 +78,31 @@ export function AccountScreen({
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [preferences, setPreferences] = useState<AccountPreferences>(defaultPreferences);
-  const [editingPassword, setEditingPassword] = useState(false);
-  const [editingEmail, setEditingEmail] = useState(false);
+  const [editingPasswordState, setEditingPasswordState] = useState(false);
+  const [editingEmailState, setEditingEmailState] = useState(false);
+  const controlledEditor = securityEditor !== undefined;
+  const editingPassword = controlledEditor ? securityEditor === "password" : editingPasswordState;
+  const editingEmail = controlledEditor ? securityEditor === "email" : editingEmailState;
+  const setEditingPassword = (value: boolean) => {
+    setFormFilled(false);
+    setNewPasswordValue("");
+    if (onSecurityEditorChange) onSecurityEditorChange(value ? "password" : null);
+    else setEditingPasswordState(value);
+  };
+  const setEditingEmail = (value: boolean) => {
+    setFormFilled(false);
+    if (onSecurityEditorChange) onSecurityEditorChange(value ? "email" : null);
+    else setEditingEmailState(value);
+  };
+  // Embedded forms keep the submit button grey until every field has a value.
+  const [formFilled, setFormFilled] = useState(false);
+  const [newPasswordValue, setNewPasswordValue] = useState("");
+  const trackFilled = (event: FormEvent<HTMLFormElement>) => {
+    const inputs = [...event.currentTarget.querySelectorAll("input")];
+    setFormFilled(inputs.every((input) => input.value.trim() !== ""));
+    if (event.target instanceof HTMLInputElement && event.target.name === "new_password")
+      setNewPasswordValue(event.target.value);
+  };
   const [showPasswords, setShowPasswords] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
@@ -341,9 +376,29 @@ export function AccountScreen({
                   />
                 </Field>
                 <Field label="E-mail">
-                  <input type="email" value={user.email} readOnly />
+                  {embedded ? (
+                    <span className="account-locked-input">
+                      <input type="email" value={user.email} readOnly />
+                      <Lock size={17} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <input type="email" value={user.email} readOnly />
+                  )}
                 </Field>
               </div>
+              {embedded && (
+                <p className="account-field-hint">
+                  {t("E-mail используется для входа. Изменить его можно в разделе")}{" "}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenSection ? onOpenSection("security") : setSection("security")
+                    }
+                  >
+                    {t("Безопасность")}
+                  </button>
+                </p>
+              )}
               {profileError && (
                 <p className="form-error" role="alert">
                   {t(profileError)}
@@ -404,13 +459,25 @@ export function AccountScreen({
                 subtitle={t("E-mail и пароль для входа в аккаунт.")}
               />
               {editingEmail ? (
-                <form className="account-password-form" noValidate onSubmit={submitEmail}>
+                <form
+                  className="account-password-form"
+                  noValidate
+                  onSubmit={submitEmail}
+                  onInput={embedded ? trackFilled : undefined}
+                >
+                  {embedded && (
+                    <p className="account-form-intro">
+                      {t("Сейчас вы входите с адресом")} <strong>{user.email}</strong>.{" "}
+                      {t("После сохранения входите с новым e-mail.")}
+                    </p>
+                  )}
                   <div className="form-grid">
                     <Field label={t("Новый e-mail")} wide>
                       <input
                         name="new_email"
                         type="email"
-                        defaultValue={user.email}
+                        defaultValue={embedded ? undefined : user.email}
+                        placeholder={embedded ? "name@example.com" : undefined}
                         autoComplete="email"
                         autoFocus
                       />
@@ -438,22 +505,29 @@ export function AccountScreen({
                     </p>
                   )}
                   <div className="account-password-actions">
-                    <Button
-                      kind="secondary"
-                      onClick={() => {
-                        setEditingEmail(false);
-                        setFormError("");
-                      }}
-                    >
-                      {t("Отмена")}
-                    </Button>
-                    <Button type="submit" disabled={submitting}>
+                    {!onSecurityEditorChange && (
+                      <Button
+                        kind="secondary"
+                        onClick={() => {
+                          setEditingEmail(false);
+                          setFormError("");
+                        }}
+                      >
+                        {t("Отмена")}
+                      </Button>
+                    )}
+                    <Button type="submit" disabled={submitting || (embedded && !formFilled)}>
                       {submitting ? t("Сохраняем...") : t("Сохранить e-mail")}
                     </Button>
                   </div>
                 </form>
               ) : editingPassword ? (
-                <form className="account-password-form" noValidate onSubmit={submitPassword}>
+                <form
+                  className="account-password-form"
+                  noValidate
+                  onSubmit={submitPassword}
+                  onInput={embedded ? trackFilled : undefined}
+                >
                   <div className="form-grid">
                     <Field label={t("Текущий пароль")} wide>
                       <div className="account-password-input">
@@ -472,12 +546,15 @@ export function AccountScreen({
                         </button>
                       </div>
                     </Field>
+                    {embedded && <hr className="account-form-divider" />}
                     <Field label={t("Новый пароль")}>
                       <input
                         name="new_password"
                         type={showPasswords ? "text" : "password"}
                         autoComplete="new-password"
+                        placeholder={embedded ? t("Не менее 12 символов") : undefined}
                       />
+                      {embedded && <PasswordStrength value={newPasswordValue} />}
                     </Field>
                     <Field label={t("Повторите новый пароль")}>
                       <input
@@ -493,16 +570,18 @@ export function AccountScreen({
                     </p>
                   )}
                   <div className="account-password-actions">
-                    <Button
-                      kind="secondary"
-                      onClick={() => {
-                        setEditingPassword(false);
-                        setFormError("");
-                      }}
-                    >
-                      {t("Отмена")}
-                    </Button>
-                    <Button type="submit" disabled={submitting}>
+                    {!onSecurityEditorChange && (
+                      <Button
+                        kind="secondary"
+                        onClick={() => {
+                          setEditingPassword(false);
+                          setFormError("");
+                        }}
+                      >
+                        {t("Отмена")}
+                      </Button>
+                    )}
+                    <Button type="submit" disabled={submitting || (embedded && !formFilled)}>
                       {submitting ? t("Сохраняем...") : t("Сохранить пароль")}
                     </Button>
                   </div>
@@ -510,6 +589,11 @@ export function AccountScreen({
               ) : (
                 <div className="account-security-list">
                   <div>
+                    {embedded && (
+                      <span className="dish-account-icon tone-blue" aria-hidden="true">
+                        <Mail size={19} />
+                      </span>
+                    )}
                     <div>
                       <strong>E-mail</strong>
                       <p>{user.email}</p>
@@ -523,10 +607,15 @@ export function AccountScreen({
                         setFormError("");
                       }}
                     >
-                      {t("Изменить")}
+                      {embedded ? <ChevronRight size={18} aria-hidden="true" /> : t("Изменить")}
                     </Button>
                   </div>
                   <div>
+                    {embedded && (
+                      <span className="dish-account-icon tone-violet" aria-hidden="true">
+                        <KeyRound size={19} />
+                      </span>
+                    )}
                     <div>
                       <strong>{t("Пароль")}</strong>
                       <p>••••••••••••</p>
@@ -540,7 +629,7 @@ export function AccountScreen({
                         setFormError("");
                       }}
                     >
-                      {t("Изменить")}
+                      {embedded ? <ChevronRight size={18} aria-hidden="true" /> : t("Изменить")}
                     </Button>
                   </div>
                 </div>
@@ -580,5 +669,24 @@ function AccountToggle({
         <span />
       </label>
     </div>
+  );
+}
+
+// Four-segment strength hint under the new password (length, case, digits, symbols).
+function PasswordStrength({ value }: { value: string }) {
+  const score = value
+    ? [
+        value.length >= 12,
+        /[a-zа-я]/.test(value) && /[A-ZА-Я]/.test(value),
+        /\d/.test(value),
+        /[^\p{L}\d]/u.test(value),
+      ].filter(Boolean).length
+    : 0;
+  return (
+    <span className="account-password-strength" data-score={score} aria-hidden="true">
+      {[0, 1, 2, 3].map((index) => (
+        <span key={index} className={index < score ? "on" : ""} />
+      ))}
+    </span>
   );
 }

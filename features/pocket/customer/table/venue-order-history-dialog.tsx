@@ -1,22 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, History, X } from "lucide-react";
+import {
+  getPublicVenue,
+  getPublicVenueMenu,
+  type PublicMenuCategory,
+  type PublicVenue,
+} from "../../../../lib/public-catalog-api";
 import { resolveTableQR } from "../../../../lib/table-orders-api";
 import { localeTags, useI18n } from "../../i18n";
 import { TableHistoryList } from "./table-history-list";
 import { TableOrderReceipt } from "./table-order-receipt";
 import { useTableOrderHistory } from "./use-table-order-history";
 
-const noImages = new Map<string, string>();
-
 export function VenueOrderHistoryDialog({
   venueID,
   qrToken,
+  signedIn = true,
+  onSignIn,
   onClose,
 }: {
   venueID?: string;
   qrToken?: string;
+  signedIn?: boolean;
+  onSignIn?: () => void;
   onClose: () => void;
 }) {
   const { locale, t } = useI18n();
@@ -26,7 +34,33 @@ export function VenueOrderHistoryDialog({
   const [resolveError, setResolveError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [selectedID, setSelectedID] = useState<string | null>(null);
-  const history = useTableOrderHistory(venueID ?? resolvedVenue, true, () => setSelectedID(null));
+  const [menu, setMenu] = useState<PublicMenuCategory[]>([]);
+  const [venue, setVenue] = useState<PublicVenue | null>(null);
+  const venueKey = venueID ?? resolvedVenue;
+  const history = useTableOrderHistory(signedIn ? venueKey : undefined, true, () =>
+    setSelectedID(null),
+  );
+  // Dish photos for the order cards and the venue header of the receipt; both are optional.
+  const images = useMemo(
+    () =>
+      new Map(menu.flatMap((category) => category.items.map((item) => [item.id, item.image_url]))),
+    [menu],
+  );
+  useEffect(() => {
+    if (!venueKey) return;
+    const controller = new AbortController();
+    void getPublicVenueMenu(venueKey, controller.signal)
+      .then((loaded) => {
+        if (!controller.signal.aborted) setMenu(loaded);
+      })
+      .catch(() => undefined);
+    void getPublicVenue(venueKey, controller.signal)
+      .then((loaded) => {
+        if (!controller.signal.aborted) setVenue(loaded);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [venueKey]);
   const selected = history.orders.find((order) => order.id === selectedID);
   useEffect(() => {
     if (venueID || !qrToken) return;
@@ -57,7 +91,7 @@ export function VenueOrderHistoryDialog({
     <dialog
       ref={dialogRef}
       className="venue-table-order-dialog venue-table-history-dialog"
-      aria-labelledby="dish-account-order-history"
+      aria-label={t("История заказов")}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -86,19 +120,40 @@ export function VenueOrderHistoryDialog({
             </button>
           )}
           <div>
-            <h2 id="dish-account-order-history">{t("История заказов")}</h2>
+            <h2 id="dish-account-order-history">
+              {selected ? t("Заказ №{number}", { number: selected.number }) : t("История заказов")}
+            </h2>
           </div>
           <button ref={closeRef} type="button" aria-label={t("Закрыть")} onClick={onClose}>
             <X size={22} aria-hidden="true" />
           </button>
         </header>
         <div className="venue-table-cart-body">
-          {selected ? (
-            <TableOrderReceipt order={selected} />
+          {!signedIn ? (
+            <div className="venue-history-locked">
+              <span aria-hidden="true">
+                <History size={28} />
+              </span>
+              <h3>{t("Войдите, чтобы увидеть заказы")}</h3>
+              <p>{t("История заказов и чеки сохраняются в вашем аккаунте.")}</p>
+              <button type="button" onClick={onSignIn}>
+                {t("Войти")}
+              </button>
+            </div>
+          ) : selected ? (
+            <TableOrderReceipt
+              order={selected}
+              variant="details"
+              venue={
+                venue
+                  ? { name: venue.name, address: venue.address, logoURL: venue.logo_url }
+                  : undefined
+              }
+            />
           ) : (
             <TableHistoryList
               orders={history.orders}
-              images={noImages}
+              images={images}
               loading={history.loading || (!venueID && !resolvedVenue && !resolveError)}
               error={resolveError || history.error}
               cursor={history.cursor}

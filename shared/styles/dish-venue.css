@@ -77,16 +77,20 @@
 }
 
 .pocket-dish .venue-title-row .venue-desktop-info-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: auto;
-  min-height: 40px;
-  padding: 0 16px 0 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
   background: var(--dish-active);
   color: var(--dish-cta);
-  font-size: 14px;
-  font-weight: 600;
+}
+
+.pocket-dish .venue-title-row .venue-desktop-info-button svg {
+  width: 20px;
+  height: 20px;
 }
 
 .pocket-dish .venue-title-row .venue-desktop-info-button:hover {
@@ -299,31 +303,6 @@
 .pocket-dish .venue-booking-card .venue-time-grid button.active {
   background: var(--dish-cta);
   color: #fff;
-}
-
-.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 20px;
-}
-
-.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-image {
-  height: auto;
-  aspect-ratio: 4 / 3;
-  background-image: var(--dish-venue-placeholder);
-  border-radius: 20px;
-}
-
-.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-info {
-  padding: 0;
-}
-
-.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-close {
-  top: 32px;
-  right: 32px;
-  width: 40px;
-  height: 40px;
 }
 
 .pocket-dish .booking-progress {
@@ -690,41 +669,6 @@
     padding: 0 24px 24px;
   }
 
-  .pocket-dish .venue-preorder-reservation-summary {
-    gap: 12px;
-    margin: 0;
-    padding: 16px;
-    border-radius: 20px;
-    background: var(--dish-card);
-  }
-
-  .pocket-dish .venue-preorder-reservation-summary .booking-summary-venue {
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .pocket-dish .booking-summary-venue h3 {
-    margin: 0;
-    font-size: 16px;
-  }
-
-  .pocket-dish .booking-summary-venue p {
-    margin: 4px 0 0;
-    font-size: 13px;
-  }
-
-  .pocket-dish .booking-summary-venue > button {
-    flex: none;
-    min-height: 36px;
-    padding: 0 14px;
-    background: #fff;
-    color: var(--dish-cta);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
   .pocket-dish .desktop-booking-contact-card,
   .pocket-dish .desktop-booking-payment-choice {
     display: flex;
@@ -782,31 +726,6 @@
     border: 6px solid var(--dish-cta);
     border-radius: 50%;
     content: "";
-  }
-
-  .pocket-dish .booking-summary-slots {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: 0;
-  }
-
-  .pocket-dish .booking-summary-slots > div {
-    min-width: 0;
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: #fff;
-  }
-
-  .pocket-dish .booking-summary-slots dt {
-    color: var(--dish-secondary);
-    font-size: 12px;
-  }
-
-  .pocket-dish .booking-summary-slots dd {
-    margin: 3px 0 0;
-    font-size: 14px;
-    font-weight: 600;
   }
 
   .pocket-dish .venue-preorder-cart-heading {
@@ -975,11 +894,6 @@
     scrollbar-width: thin;
   }
 
-  .pocket-dish .venue-info-sheet h3 {
-    margin-bottom: 20px;
-    letter-spacing: -0.02em;
-  }
-
   .pocket-dish .venue-info-sheet .venue-info-group {
     padding-block: 20px;
   }
@@ -1127,12 +1041,16 @@
     overflow-y: auto;
   }
 
+  /* Order history slides in as a side panel on the right, as in the prototype. */
   .pocket-dish .venue-table-history-dialog {
-    inset: 0;
-    width: min(440px, calc(100% - 32px));
-    height: min(640px, calc(100dvh - 32px));
-    margin: auto;
+    inset: 12px 12px 12px auto;
+    width: min(480px, calc(100% - 24px));
+    height: calc(100dvh - 24px);
+    max-height: none;
+    margin: 0;
     border-radius: 28px;
+    box-shadow: -12px 0 48px rgba(32, 40, 49, 0.16);
+    animation: dish-history-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .pocket-dish.dish-table-entry-active .dish-main {
@@ -1298,30 +1216,6 @@
     background: var(--dish-card);
   }
 
-  .pocket-dish .venue-table-mobile-cta {
-    left: 16px;
-    right: 88px;
-    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-    max-width: none;
-    transform: none;
-  }
-
-  .pocket-dish .venue-table-mobile-cta button {
-    justify-content: space-between;
-    width: 100%;
-    height: 56px;
-    padding-inline: 12px;
-    border-radius: 16px !important;
-    font-size: 14px;
-    white-space: normal;
-    text-align: left;
-  }
-
-  .pocket-dish .venue-table-mobile-cta strong {
-    flex: none;
-    white-space: nowrap;
-  }
-
   .pocket-dish .venue-table-cart-dialog.has-items .venue-table-order-panel {
     padding: 0;
   }
@@ -1388,4 +1282,4558 @@
   .pocket-dish .mobile-booking-flow.details-step > .mobile-booking-footer {
     border-top: 1px solid var(--dish-divider);
   }
+}
+
+/* Booking review, checkout and confirmation: one look in the desktop drawer and the mobile sheet. */
+.pocket-dish .venue-preorder-reservation-summary {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--dish-card);
+}
+
+.pocket-dish .venue-preorder-reservation-summary .booking-summary-venue {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.pocket-dish .booking-summary-venue h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pocket-dish .booking-summary-venue p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.pocket-dish .booking-summary-venue > button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  background: #fff;
+  color: var(--dish-cta);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pocket-dish .booking-summary-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.pocket-dish .booking-summary-slots > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.pocket-dish .booking-summary-slots dt {
+  color: var(--dish-secondary);
+  font-size: 12px;
+}
+
+.pocket-dish .booking-summary-slots dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pocket-dish .booking-checkout-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.pocket-dish .booking-checkout-heading h3 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.pocket-dish :is(.booking-checkout-heading, .venue-preorder-cart-heading) > span {
+  color: var(--dish-secondary);
+  font-size: 13px;
+}
+
+.pocket-dish .booking-checkout-preorder .desktop-booking-review-items {
+  display: grid;
+  gap: 0;
+}
+
+.pocket-dish .booking-checkout-preorder .desktop-booking-review-items article {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dish-divider);
+}
+
+.pocket-dish .booking-checkout-preorder .desktop-booking-item-image {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+
+.pocket-dish .booking-checkout-item-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pocket-dish .booking-checkout-item-copy span {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pocket-dish .booking-checkout-item-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pocket-dish .booking-checkout-item-quantity {
+  color: var(--dish-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pocket-dish .booking-checkout-preorder .desktop-booking-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 0 0;
+  border: 0;
+}
+
+.pocket-dish .booking-checkout-preorder .desktop-booking-total span {
+  color: var(--dish-secondary);
+  font-size: 15px;
+}
+
+.pocket-dish .booking-checkout-preorder .desktop-booking-total strong {
+  font-size: 18px;
+}
+
+.pocket-dish .desktop-booking-checkout :is(.desktop-booking-account, .desktop-booking-payment) {
+  display: grid;
+  gap: 10px;
+}
+
+.pocket-dish .desktop-booking-checkout :is(.desktop-booking-account, .desktop-booking-payment) h3 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.pocket-dish .desktop-booking-contact-card,
+.pocket-dish .desktop-booking-payment-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+}
+
+.pocket-dish .desktop-booking-contact-card {
+  background: var(--dish-card);
+}
+
+.pocket-dish .desktop-booking-account .desktop-booking-contact-avatar {
+  display: grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: #4a9fd8;
+  color: #fff;
+}
+
+.pocket-dish .desktop-booking-contact-card > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pocket-dish .desktop-booking-contact-card strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pocket-dish .desktop-booking-contact-card > div > span {
+  color: var(--dish-secondary);
+  font-size: 13px;
+}
+
+.pocket-dish .desktop-booking-contact-card button {
+  display: grid;
+  flex: 0 0 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--dish-text);
+  cursor: pointer;
+}
+
+.pocket-dish .desktop-booking-payment.desktop-booking-payment-section {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.pocket-dish .desktop-booking-payment-choice {
+  align-items: flex-start;
+  border: 1.5px solid var(--dish-cta);
+  background: #fff;
+}
+
+.pocket-dish .desktop-booking-payment-choice::before {
+  box-sizing: border-box;
+  flex: 0 0 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 6px solid var(--dish-cta);
+  border-radius: 50%;
+  content: "";
+}
+
+.pocket-dish .desktop-booking-payment-choice strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pocket-dish .desktop-booking-payment-choice p {
+  margin: 3px 0 0;
+  color: var(--dish-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pocket-dish .desktop-booking-hint {
+  margin: 0;
+  color: var(--dish-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.pocket-dish .booking-confirmation-preorder h3 {
+  margin: 0;
+  color: var(--dish-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pocket-dish .booking-confirmation-preorder .booking-confirmation-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.pocket-dish .booking-confirmation-line > span:last-child:not(:first-child) {
+  flex: none;
+  color: var(--dish-secondary);
+}
+
+.pocket-dish .booking-confirmation-preorder .booking-confirmation-payment {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--dish-divider);
+  font-size: 15px;
+}
+
+.pocket-dish .booking-confirmation-preorder .booking-confirmation-payment strong {
+  color: var(--dish-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pocket-dish .booking-confirmation-actions {
+  margin-top: auto;
+}
+
+.pocket-dish .booking-confirmation-actions .venue-booking-submit.secondary {
+  min-height: 52px;
+  font-size: 15px;
+}
+
+@media (min-width: 761px) {
+  /* The menu and the booking panel sit as white cards on a light grey page. */
+  .pocket-dish {
+    --dish-venue-sidebar: clamp(296px, 33vw, 420px);
+  }
+
+  .pocket-dish.venue-detail-active,
+  .pocket-dish.venue-detail-active .dish-main {
+    background: #f5f7f9;
+  }
+
+  .pocket-dish.venue-detail-active .dish-header-inner {
+    width: min(1900px, 100%);
+    padding-inline: 32px;
+  }
+
+  .pocket-dish.venue-detail-active .dish-page:has(.venue-detail-page) {
+    width: min(1900px, 100%);
+    padding: 24px 32px 64px;
+  }
+
+  .pocket-dish .dish-real-venue-detail .venue-detail-page {
+    gap: 24px;
+  }
+
+  .pocket-dish .dish-real-venue-detail .venue-primary-column {
+    align-self: start;
+    min-width: 0;
+    padding: 24px;
+    border-radius: 28px;
+    background: #fff;
+  }
+
+  .pocket-dish .dish-real-venue-detail .venue-public-photo {
+    border-radius: 20px;
+  }
+
+  .pocket-dish .dish-real-venue-detail > .back-link {
+    margin: 36px 0 -76px 36px;
+  }
+
+  .pocket-dish .venue-detail-page :is(.venue-public-booking, .venue-table-order-panel) {
+    border: 0;
+    background: #fff;
+  }
+
+  .pocket-dish .venue-detail-page .venue-public-booking:not(.details-open, .checkout-open) {
+    top: 97px;
+    max-height: calc(100dvh - 121px);
+  }
+
+  .pocket-dish .venue-preorder-cart .venue-preorder-cart-items article {
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--dish-divider);
+  }
+
+  .pocket-dish .venue-preorder-cart .venue-preorder-cart-image {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .pocket-dish .venue-preorder-cart .venue-preorder-cart-copy strong {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .pocket-dish .venue-preorder-cart .venue-preorder-cart-copy span {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .pocket-dish .venue-preorder-cart .venue-preorder-cart-quantity {
+    gap: 4px;
+    padding: 3px;
+    background: var(--dish-card);
+  }
+
+  .pocket-dish .venue-preorder-cart .venue-preorder-cart-quantity button {
+    width: 32px;
+    height: 32px;
+    background: #fff;
+  }
+
+  .pocket-dish .venue-preorder-cart .venue-preorder-cart-quantity b {
+    min-width: 18px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .pocket-dish .desktop-booking-flow.checkout-open .desktop-booking-checkout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .pocket-dish .desktop-booking-flow.confirmation-open .desktop-booking-header {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Pre-order step: one compact bar with the visit, the step and the progress. */
+  .pocket-dish
+    .mobile-booking-flow.preorder-step
+    .mobile-booking-step-heading:has(.mobile-booking-heading-copy) {
+    gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+    border-bottom: 1px solid var(--dish-divider);
+  }
+
+  .pocket-dish
+    .venue-public-booking-shell.open
+    .venue-public-booking.mobile-booking-flow.preorder-step:has(.mobile-booking-heading-copy) {
+    gap: 0;
+    padding: 0;
+  }
+
+  .pocket-dish
+    .mobile-booking-flow.preorder-step:has(.mobile-booking-heading-copy)
+    .mobile-preorder-top {
+    margin: 0;
+    padding: 0 2px;
+    border-bottom: 1px solid var(--dish-divider);
+  }
+
+  .pocket-dish
+    .mobile-booking-flow.preorder-step:has(.mobile-booking-heading-copy)
+    .venue-booking-scroll {
+    padding: 0 16px;
+  }
+
+  .pocket-dish
+    .mobile-booking-flow.preorder-step:has(.mobile-booking-heading-copy)
+    .mobile-booking-footer {
+    margin: 0;
+    padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--dish-divider);
+  }
+
+  .pocket-dish
+    .mobile-booking-flow.preorder-step:has(.mobile-booking-heading-copy)
+    .mobile-booking-step-heading {
+    border-bottom: 0;
+  }
+
+  .pocket-dish .mobile-booking-flow .venue-booking-heading:has(.mobile-booking-heading-copy) {
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+  }
+
+  .pocket-dish .mobile-booking-flow .venue-booking-heading .mobile-booking-back {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    background: var(--dish-card);
+  }
+
+  .pocket-dish .mobile-booking-flow.confirmation-open .venue-booking-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+  }
+
+  .pocket-dish .mobile-booking-flow.confirmation-open .venue-booking-heading h2 {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pocket-dish .mobile-booking-heading-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pocket-dish .mobile-booking-flow .mobile-booking-heading-copy h2 {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  .pocket-dish .mobile-booking-heading-copy p {
+    margin: 1px 0 0;
+    color: var(--dish-secondary);
+    font-size: 13px;
+  }
+
+  .pocket-dish .mobile-booking-step-count {
+    flex: none;
+    color: var(--dish-secondary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .pocket-dish .mobile-booking-flow .mobile-booking-inline-close {
+    width: 40px;
+    height: 40px;
+    background: var(--dish-card);
+  }
+
+  .pocket-dish .venue-public-booking-shell:has(.mobile-booking-flow) > .venue-mobile-booking-close {
+    display: none;
+  }
+
+  .pocket-dish .mobile-booking-flow .venue-wish-options {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .pocket-dish .mobile-booking-flow .venue-wish-options button {
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    background: var(--dish-card);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .pocket-dish .mobile-booking-flow .venue-wish-options button.active {
+    background: var(--dish-active);
+    color: var(--dish-cta);
+  }
+
+  .pocket-dish .mobile-booking-flow .venue-booking-wishes textarea {
+    min-height: 84px;
+    border: 1px solid var(--dish-divider);
+    border-radius: 16px;
+    background: #fff;
+    font-size: 15px;
+  }
+
+  .pocket-dish .mobile-booking-flow .mobile-booking-review {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 0 0 16px;
+  }
+
+  .pocket-dish .mobile-booking-footer .desktop-booking-hint {
+    margin-top: 8px;
+  }
+}
+
+/* Account menus: round colored icon badges with a light gradient of their tone. */
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-blue {
+  --dish-tone: #4a9fd8;
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-orange {
+  --dish-tone: #f2a54a;
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-green {
+  --dish-tone: #5bbf84;
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-red {
+  --dish-tone: #e8726e;
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-violet {
+  --dish-tone: #7f7dd8;
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-purple {
+  --dish-tone: #b37fd6;
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-teal {
+  --dish-tone: #45b5c4;
+}
+
+.pocket-dish .dish-account-menu-badge {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--dish-tone), #fff 20%),
+    color-mix(in srgb, var(--dish-tone), #000 8%)
+  );
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.pocket-dish .dish-catalog-account-menu .dish-account-menu-badge svg {
+  color: #fff;
+}
+
+.pocket-dish .dish-catalog-dish-header .dish-catalog-account-menu > button {
+  border-radius: 14px;
+}
+
+.pocket-dish .dish-catalog-dish-header .dish-catalog-account-menu > button:hover {
+  background: var(--dish-card);
+}
+
+.pocket-dish .dish-catalog-dish-header .dish-catalog-account-menu > .dish-catalog-account-logout {
+  margin-top: 17px;
+  color: #c23e43;
+}
+
+.pocket-dish .dish-catalog-account-menu .dish-account-menu-avatar {
+  background-color: #4a9fd8;
+  color: #fff;
+}
+
+.pocket-dish .dish-account-menu-identity strong {
+  font-weight: 700;
+}
+
+.pocket-dish .dish-account-menu-identity span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mobile account screen. */
+.pocket-dish .dish-account-card {
+  padding: 6px 20px;
+  border-radius: 24px;
+}
+.pocket-dish .dish-account-card.dish-account-intro {
+  padding: 20px 20px 16px;
+  border-radius: 0 0 24px 24px;
+}
+.pocket-dish .dish-account-identity {
+  padding: 16px;
+  border-radius: 20px;
+}
+.pocket-dish .dish-account-avatar {
+  flex-basis: 52px;
+  width: 52px;
+  height: 52px;
+  background-color: #4a9fd8;
+  color: #fff;
+  font-size: 18px;
+}
+.pocket-dish .dish-account-identity-copy {
+  gap: 3px;
+}
+.pocket-dish .dish-account-identity-copy strong {
+  font-size: 17px;
+}
+.pocket-dish .dish-account-row {
+  grid-template-columns: 40px minmax(0, 1fr) 18px;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 0;
+}
+.pocket-dish .dish-account-row + .dish-account-row::before {
+  display: none;
+}
+.pocket-dish .dish-account-row .dish-account-icon[class*="tone-"] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--dish-tone), #fff 20%),
+    color-mix(in srgb, var(--dish-tone), #000 8%)
+  );
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #fff;
+}
+.pocket-dish .dish-account-row-copy {
+  gap: 2px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.pocket-dish .dish-account-chevron {
+  width: 18px;
+  height: 18px;
+}
+.pocket-dish .dish-account-row.dish-account-logout {
+  color: #c23e43;
+}
+@media (hover: hover) {
+  .pocket-dish .dish-account-row:hover .dish-account-icon[class*="tone-"] {
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--dish-tone), #fff 20%),
+      color-mix(in srgb, var(--dish-tone), #000 8%)
+    );
+    filter: brightness(0.95);
+  }
+}
+
+/* "About the venue": popover on desktop, bottom sheet on mobile. */
+.pocket-dish .venue-info-overlay .venue-info-sheet {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--dish-divider);
+  border-radius: 24px;
+  box-shadow: 0 12px 32px rgba(23, 33, 43, 0.1);
+  color: var(--dish-text);
+}
+.pocket-dish .venue-info-sheet .venue-info-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pocket-dish .venue-info-sheet .venue-info-header h2 {
+  position: static;
+  flex: 1;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  clip-path: none;
+  white-space: normal;
+}
+.pocket-dish .venue-info-sheet .venue-info-header .venue-info-close {
+  display: grid;
+  flex: none;
+  float: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dish-card);
+  color: var(--dish-text);
+  cursor: pointer;
+}
+.pocket-dish .venue-info-sheet .venue-info-header .venue-info-close:hover {
+  background: #eef1f4;
+}
+.pocket-dish .venue-info-sheet > .venue-info-handle {
+  display: none;
+}
+.pocket-dish .venue-info-sheet .venue-info-group {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+}
+.pocket-dish .venue-info-sheet .venue-info-group:has(.venue-opening-hours),
+.pocket-dish .venue-info-sheet .venue-info-group:last-child {
+  gap: 6px;
+}
+.pocket-dish .venue-info-sheet .venue-info-group > strong {
+  color: var(--dish-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .venue-info-sheet .venue-info-group > p {
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--dish-text);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pocket-dish .venue-info-sheet .venue-info-group > p > svg {
+  color: var(--dish-secondary);
+}
+.pocket-dish .venue-info-sheet .venue-info-group > p > a {
+  text-decoration: none;
+}
+.pocket-dish .venue-info-sheet .venue-info-group > p > a:hover {
+  text-decoration: underline;
+}
+.pocket-dish .venue-info-sheet .venue-opening-hours {
+  gap: 6px;
+  margin: 0;
+  color: var(--dish-text);
+  font-size: 15px;
+}
+.pocket-dish .venue-info-sheet .venue-opening-hours > div {
+  gap: 12px;
+}
+.pocket-dish .venue-info-sheet .venue-opening-hours dt {
+  color: var(--dish-secondary);
+}
+
+@media (max-width: 760px) {
+  .pocket-dish .venue-info-overlay .venue-info-sheet {
+    max-height: 85dvh;
+    padding: 12px 16px calc(32px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    box-shadow: none;
+  }
+  .pocket-dish .venue-info-sheet > .venue-info-handle {
+    display: block;
+    justify-self: center;
+    width: 36px;
+    height: 4px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--dish-divider);
+  }
+  .pocket-dish .venue-info-sheet .venue-info-header h2 {
+    font-size: 22px;
+  }
+  .pocket-dish .venue-info-sheet .venue-info-header .venue-info-close {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* My reservations: page heading, quick filters, cards and the filters dialog. */
+.pocket-dish:has(.dish-reservations-page) .dish-main {
+  background: #f5f7f9;
+}
+.pocket-dish .dish-reservations-page {
+  width: min(1240px, 100%);
+  background: transparent;
+}
+.pocket-dish .dish-reservations-page .dish-account-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 0;
+  padding: 32px 24px 20px;
+  background: transparent;
+}
+.pocket-dish .dish-reservations-page .dish-account-heading > span:last-child {
+  display: none;
+}
+.pocket-dish .dish-reservations-page .dish-account-heading > .dish-back-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--dish-text);
+}
+.pocket-dish .dish-reservations-page .dish-account-heading > .dish-back-button svg {
+  width: 22px;
+  height: 22px;
+}
+.pocket-dish .dish-reservations-page .dish-account-heading h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+.pocket-dish .dish-reservations-page .dish-category-filters {
+  position: static;
+  margin: 0 0 12px;
+  padding: 0;
+  background: transparent;
+}
+.pocket-dish .dish-reservations .cuisine-strip {
+  gap: 8px;
+  padding: 0;
+}
+.pocket-dish .dish-reservations .cuisine-strip > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--dish-text);
+  box-shadow: none;
+}
+.pocket-dish .dish-reservations .cuisine-strip > button strong {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pocket-dish .dish-reservations .cuisine-strip > button.active {
+  background: var(--dish-active);
+  color: var(--dish-cta);
+}
+.pocket-dish .dish-reservations .cuisine-strip > .dish-filter-trigger {
+  width: 40px;
+  padding: 0;
+}
+.pocket-dish .dish-reservations .cuisine-strip > .dish-filter-trigger.active {
+  background: var(--dish-active);
+  color: var(--dish-cta);
+}
+.pocket-dish .dish-reservations .my-reservations-count {
+  margin: 0 0 24px;
+  color: var(--dish-secondary);
+  font-size: 14px;
+}
+.pocket-dish .dish-reservations .my-reservations-groups {
+  gap: 28px;
+}
+.pocket-dish .dish-reservations .my-reservations-groups h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.pocket-dish .dish-reservations .my-reservation-card {
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+}
+.pocket-dish .dish-reservations .my-reservation-card:hover {
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(23, 33, 43, 0.06);
+}
+.pocket-dish .dish-reservations .my-reservation-date-tile {
+  width: 60px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--dish-card);
+  color: var(--dish-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pocket-dish .dish-reservations .my-reservation-date-tile.upcoming {
+  background: var(--dish-active);
+  color: var(--dish-cta);
+}
+.pocket-dish .dish-reservations .my-reservation-date-tile strong {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.pocket-dish .dish-reservations .my-reservation-copy h3 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.pocket-dish .dish-reservations .my-reservation-schedule {
+  gap: 4px 6px;
+  font-size: 15px;
+}
+.pocket-dish .dish-reservations .my-reservation-meta {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pocket-dish .dish-reservations .my-reservation-status,
+.pocket-dish .dish-reservations .my-reservation-card-preorder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .dish-reservations .my-reservation-status {
+  background: var(--dish-card);
+  color: var(--dish-secondary);
+}
+.pocket-dish .dish-reservations .my-reservation-status:is(.confirmed, .seated) {
+  background: var(--dish-active);
+  color: var(--dish-cta);
+}
+.pocket-dish .dish-reservations .my-reservation-card-preorder {
+  background: var(--dish-card);
+  color: var(--dish-secondary);
+}
+
+.pocket-dish .my-reservations-filters {
+  width: min(500px, calc(100vw - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: #fff;
+  color: var(--dish-text);
+  box-shadow: 0 24px 64px rgba(23, 33, 43, 0.18);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pocket-dish .my-reservations-filters::backdrop {
+  background: rgba(23, 33, 43, 0.4);
+}
+.pocket-dish .my-reservations-filters-content {
+  display: grid;
+  gap: 24px;
+  padding: 28px;
+}
+.pocket-dish .my-reservations-filters-handle {
+  display: none;
+}
+.pocket-dish .my-reservations-filters-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pocket-dish .my-reservations-filters-header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.pocket-dish .my-reservations-filters-header button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dish-card);
+  color: var(--dish-text);
+  cursor: pointer;
+}
+.pocket-dish .my-reservations-filter-group {
+  display: grid;
+  gap: 12px;
+}
+.pocket-dish .my-reservations-filter-group h3 {
+  margin: 0;
+  color: var(--dish-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+.pocket-dish .my-reservations-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pocket-dish .my-reservations-filter-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dish-card);
+  color: var(--dish-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pocket-dish .my-reservations-filter-chips button:hover {
+  background: #eef1f4;
+}
+.pocket-dish .my-reservations-filter-chips button[aria-pressed="true"] {
+  padding-left: 12px;
+  background: var(--dish-active);
+  color: var(--dish-cta);
+}
+.pocket-dish .my-reservations-filters-footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+.pocket-dish .my-reservations-filters-footer button {
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pocket-dish .my-reservations-filters-reset {
+  border: 1px solid var(--dish-divider);
+  background: #fff;
+  color: var(--dish-text);
+}
+.pocket-dish .my-reservations-filters-reset:disabled {
+  color: var(--dish-disabled, #a2aab2);
+  cursor: default;
+}
+.pocket-dish .my-reservations-filters-apply {
+  border: 0;
+  background: var(--dish-cta);
+  color: #fff;
+}
+.pocket-dish .my-reservations-filters-apply:hover {
+  filter: brightness(0.95);
+}
+
+@media (max-width: 760px) {
+  .pocket-dish .dish-reservations-page .dish-account-heading {
+    position: static;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px;
+  }
+  .pocket-dish .dish-reservations-page .dish-account-heading h1 {
+    font-size: 26px;
+  }
+  .pocket-dish .dish-reservations-page .dish-category-filters {
+    margin: 0 -16px 12px;
+    padding: 0 16px;
+  }
+  .pocket-dish .dish-reservations .cuisine-strip {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pocket-dish .dish-reservations .my-reservation-card {
+    padding: 14px;
+  }
+  .pocket-dish .dish-reservations .my-reservation-date-tile {
+    width: 56px;
+    height: 60px;
+  }
+  .pocket-dish .my-reservations-filters {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 90dvh;
+    margin: 0;
+    border-radius: 28px 28px 0 0;
+    box-shadow: none;
+  }
+  .pocket-dish .my-reservations-filters-content {
+    gap: 22px;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .pocket-dish .my-reservations-filters-handle {
+    display: block;
+    justify-self: center;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--dish-divider);
+  }
+  .pocket-dish .my-reservations-filters-footer {
+    position: sticky;
+    bottom: 0;
+    padding-top: 8px;
+    background: #fff;
+  }
+}
+
+/* Menu list view (prototype): full width, single column, compact rows. */
+.pocket-dish .venue-public-menu-grid.venue-public-menu-list,
+.pocket-dish .venue-preorder-menu-mode .venue-public-menu-grid.venue-public-menu-list {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pocket-dish .venue-public-menu-list .venue-public-menu-card,
+.pocket-dish .venue-public-menu-list .venue-public-menu-card:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 16px;
+  align-items: start;
+  min-height: 0;
+  padding: 12px 0;
+  border-bottom: 0;
+}
+.pocket-dish .venue-public-menu-list .venue-public-menu-photo {
+  grid-column: 2;
+  grid-row: 1;
+  width: 104px;
+  height: 104px;
+  aspect-ratio: 1;
+  border-radius: 20px;
+}
+.pocket-dish .venue-public-menu-list .venue-preorder-card-control {
+  right: 6px;
+  bottom: 6px;
+  left: auto;
+  gap: 2px;
+  padding: 2px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(23, 33, 43, 0.08);
+}
+.pocket-dish .venue-public-menu-list .venue-preorder-card-control.has-items {
+  left: 6px;
+  right: 6px;
+  gap: 0;
+}
+.pocket-dish .venue-public-menu-list .venue-preorder-card-control button {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+}
+.pocket-dish .venue-public-menu-list .venue-preorder-card-control button svg {
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 761px) {
+  .pocket-dish .dish-real-venue-detail .venue-preorder-menu-mode .venue-public-category-nav {
+    padding-left: 0;
+    margin-left: -12px;
+  }
+}
+
+/* Language: round flags (prototype). */
+.pocket-dish .dish-locale-flag {
+  flex: none;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(23, 33, 43, 0.08);
+  line-height: 0;
+}
+.pocket-dish .dish-locale-flag svg {
+  display: block;
+  color: inherit;
+}
+.pocket-dish .dish-language-control {
+  width: auto;
+}
+.pocket-dish .dish-language-trigger {
+  height: 44px;
+  min-width: 0;
+  gap: 8px;
+  padding: 0 12px 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pocket-dish .dish-language-code {
+  font-weight: 600;
+}
+.pocket-dish .dish-language-trigger .dish-language-chevron {
+  color: var(--dish-muted, #737d87);
+  transition: transform 0.18s ease;
+}
+.pocket-dish .dish-language-trigger.active .dish-language-chevron {
+  transform: rotate(180deg);
+}
+.pocket-dish .dish-language-menu {
+  width: 248px;
+  padding: 8px;
+}
+.pocket-dish .dish-language-menu > button {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 10px;
+  border-radius: 14px !important;
+  font-size: 15px;
+}
+.pocket-dish .dish-language-menu > button:hover,
+.pocket-dish .dish-language-menu > button:focus-visible {
+  background: var(--dish-card);
+}
+.pocket-dish .dish-language-menu > button > svg {
+  margin-left: auto;
+  color: var(--dish-cta, #087fbb);
+}
+.pocket-dish .dish-language-menu .dish-locale-flag svg,
+.pocket-dish .dish-language-dialog-options .dish-locale-flag svg,
+.pocket-dish .dish-mobile-selection-options .dish-locale-flag svg {
+  margin: 0;
+  color: inherit;
+}
+.pocket-dish .dish-language-dialog-options button,
+.pocket-dish .dish-mobile-selection-options button {
+  justify-content: flex-start;
+}
+.pocket-dish .dish-language-dialog-options button > svg,
+.pocket-dish .dish-mobile-selection-options button > svg {
+  margin-left: auto;
+  color: var(--dish-cta, #087fbb);
+}
+.pocket-dish .dish-table-language,
+.pocket-dish .dish-home-toolbar .dish-home-language,
+.pocket-dish .dish-real-venue-detail .venue-mobile-toolbar .venue-toolbar-language {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .pocket-dish .dish-home-toolbar .dish-home-language,
+  .pocket-dish .dish-table-hero .dish-table-language {
+    width: 40px;
+    min-width: 40px;
+  }
+}
+@media (max-width: 760px) {
+  .pocket-dish .dish-language-trigger {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .pocket-dish .dish-language-trigger .dish-language-code,
+  .pocket-dish .dish-language-trigger .dish-language-chevron {
+    display: none;
+  }
+}
+
+/* Desktop venue and table pages: food doodles on the page background (prototype). */
+@media (min-width: 761px) {
+  .pocket-dish:is(.venue-detail-active, .dish-table-entry-active) {
+    background-color: #f5f7f9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22340%22 viewBox=%220 0 320 340%22 fill=%22none%22 stroke=%22%23dde3e8%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cg transform=%22translate%2824 20%29 rotate%28-18 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7%22/%3E%3C/g%3E%3Cg transform=%22translate%28120 36%29 rotate%2812 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2%22/%3E%3C/g%3E%3Cg transform=%22translate%28214 14%29 rotate%280 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z%22/%3E%3C/g%3E%3Cg transform=%22translate%28268 92%29 rotate%2820 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M3 4h18l-9 17ZM8 8h.01M14 9h.01M11 13h.01%22/%3E%3C/g%3E%3Cg transform=%22translate%2840 118%29 rotate%28-30 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M5 19C5 10 11 5 20 4c-1 9-6 15-15 15ZM5 19l8-8%22/%3E%3C/g%3E%3Cg transform=%22translate%28150 128%29 rotate%288 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M8 2h8l-1 7a3 3 0 0 1-6 0ZM12 12v8M8 20h8%22/%3E%3C/g%3E%3Cg transform=%22translate%28226 176%29 rotate%28-12 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M12 7c-4-2-8 1-7 6s4 8 7 7c3 1 6-2 7-7s-3-8-7-6ZM12 7c0-2 1-4 3-5%22/%3E%3C/g%3E%3Cg transform=%22translate%2870 214%29 rotate%2816 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M8 11a4 4 0 0 1 8 0ZM8 11l4 10 4-10%22/%3E%3C/g%3E%3Cg transform=%22translate%28168 232%29 rotate%28-6 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M7 18h10v3H7zM6 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6.5a4 4 0 1 1 2 7.5v4H6z%22/%3E%3C/g%3E%3Cg transform=%22translate%28264 262%29 rotate%2810 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M3 11h18a9 9 0 0 1-18 0ZM8 7c0-1 1-1 1-2M12 7c0-1 1-1 1-2M16 7c0-1 1-1 1-2%22/%3E%3C/g%3E%3Cg transform=%22translate%2818 286%29 rotate%280 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z%22/%3E%3C/g%3E%3Cg transform=%22translate%28118 296%29 rotate%2824 17 17%29 scale%281.4%29%22%3E%3Cpath d=%22M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7%22/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 320px 340px;
+  }
+  .pocket-dish:is(.venue-detail-active, .dish-table-entry-active) .dish-main {
+    background: transparent;
+  }
+}
+
+/* ===== QR table: order sidebar (prototype) ===== */
+@media (min-width: 761px) {
+  .pocket-dish .venue-table-mode .venue-detail-page > .venue-table-order-panel {
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - 112px);
+    border: 0;
+  }
+  .pocket-dish .venue-table-mode .venue-detail-page > .venue-table-order-panel > header {
+    padding: 24px 24px 12px;
+  }
+  .pocket-dish
+    .venue-table-mode
+    .venue-detail-page
+    > .venue-table-order-panel
+    > .venue-table-cart-body {
+    flex: 0 1 auto;
+    padding: 0 24px 4px;
+  }
+  .pocket-dish .venue-table-mode .venue-table-order-options {
+    padding: 12px 24px 0;
+  }
+  .pocket-dish
+    .venue-table-mode
+    .venue-detail-page
+    > .venue-table-order-panel
+    > .venue-table-cart-footer {
+    padding: 16px 24px 24px;
+  }
+}
+.pocket-dish .venue-table-order-panel.receipt-view {
+  background: #fff;
+}
+.pocket-dish .venue-table-order-panel h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.pocket-dish .venue-table-order-panel header .venue-table-history-inline {
+  height: 40px;
+  padding: 0 14px 0 12px;
+  gap: 6px;
+  border-radius: 999px;
+  background: var(--dish-card);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pocket-dish .venue-table-order-panel header .venue-table-history-inline:hover {
+  background: #eef1f4;
+}
+
+/* Empty cart: plain, centered. */
+.pocket-dish .venue-table-cart-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dish-muted, #737d87);
+  text-align: center;
+}
+.pocket-dish .venue-table-cart-empty > span {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--dish-active);
+  color: var(--dish-cta);
+}
+.pocket-dish .venue-table-cart-empty p {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* Cart lines. */
+.pocket-dish .venue-table-order-panel .venue-table-cart-items {
+  display: block;
+  margin: 0;
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items article {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dish-divider);
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items .venue-table-cart-image {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 14px;
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items article > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items small {
+  display: block;
+  margin-top: 2px;
+  color: var(--dish-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items .venue-preorder-cart-quantity {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--dish-card);
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items .venue-preorder-cart-quantity button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-items .venue-preorder-cart-quantity b {
+  min-width: 18px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Comment. */
+.pocket-dish .venue-table-order-panel .venue-table-order-notes,
+.pocket-dish .venue-table-mode .venue-table-order-options .venue-table-order-notes {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  color: var(--dish-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .venue-table-order-panel .venue-table-order-notes textarea,
+.pocket-dish .venue-table-mode .venue-table-order-options textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 76px;
+  max-height: 140px;
+  padding: 14px 16px;
+  border: 1px solid var(--dish-divider);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--dish-text);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  outline: none;
+  resize: vertical;
+}
+.pocket-dish .venue-table-order-panel .venue-table-order-notes textarea:focus {
+  border-color: var(--dish-cta);
+}
+.pocket-dish .venue-table-order-panel .venue-table-order-notes textarea::placeholder {
+  color: var(--dish-muted, #737d87);
+}
+
+/* Tip: one segmented control. */
+.pocket-dish .venue-table-order-panel .dish-tip-picker {
+  margin: 0;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-heading,
+.pocket-dish .venue-table-mode .venue-table-order-panel .dish-tip-heading {
+  margin: 0 0 6px;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-heading h3,
+.pocket-dish .venue-table-mode .venue-table-order-panel .dish-tip-heading h3 {
+  margin: 0;
+  color: var(--dish-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-heading p {
+  display: none;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: #eef1f4;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-picker .dish-tip-options button,
+.pocket-dish .venue-table-mode .venue-table-order-panel .dish-tip-picker .dish-tip-options button {
+  min-height: 34px;
+  height: 34px;
+  flex-direction: row;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 999px !important;
+  background: transparent;
+  color: var(--dish-secondary);
+  box-shadow: none;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-options strong,
+.pocket-dish .venue-table-order-panel .dish-tip-options .dish-tip-other strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-options button:not(.dish-tip-other) > span {
+  display: none;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-picker .dish-tip-options .dish-tip-other {
+  grid-column: auto;
+  min-height: 34px;
+}
+.pocket-dish .venue-table-order-panel .dish-tip-options .dish-tip-other > span {
+  font-size: 12px;
+  color: inherit;
+}
+.pocket-dish
+  .venue-table-order-panel
+  .dish-tip-picker
+  .dish-tip-options
+  button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--dish-text);
+  box-shadow: 0 1px 2px rgba(23, 33, 43, 0.08);
+}
+
+/* Total and send. */
+.pocket-dish .venue-table-order-panel .venue-table-checkout-total {
+  align-items: baseline;
+  padding: 0 0 12px;
+  font-size: 15px;
+}
+.pocket-dish .venue-table-order-panel .venue-table-checkout-total span {
+  color: var(--dish-secondary);
+}
+.pocket-dish .venue-table-order-panel .venue-table-checkout-total strong {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pocket-dish .venue-table-order-panel .venue-table-cart-footer small {
+  display: block;
+  margin-top: 8px;
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Sent: compact card. */
+.pocket-dish .venue-table-order-result.sent {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.pocket-dish .venue-table-order-result.sent::after,
+.pocket-dish .venue-table-order-result.details::after {
+  content: none;
+}
+.pocket-dish .venue-table-sent-card {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--dish-card);
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-receipt-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.pocket-dish .venue-table-sent-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #18795b;
+  color: #fff;
+}
+.pocket-dish .venue-table-receipt-status.cancelled .venue-table-sent-icon {
+  background: var(--dish-secondary);
+}
+.pocket-dish .venue-table-order-result.sent h3 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-receipt-status p {
+  margin: 0;
+  font-size: 13px;
+}
+.pocket-dish .venue-table-order-result :is(.sent, .details) ul,
+.pocket-dish .venue-table-order-result.sent ul,
+.pocket-dish .venue-table-order-result.details ul {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.pocket-dish .venue-table-order-result.sent li,
+.pocket-dish .venue-table-order-result.details li {
+  align-items: baseline;
+  font-size: 14px;
+}
+.pocket-dish .venue-table-order-result.sent li small,
+.pocket-dish .venue-table-order-result.details li small {
+  display: inline;
+  margin: 0;
+  color: var(--dish-muted, #737d87);
+  font-size: inherit;
+}
+.pocket-dish .venue-table-order-result.sent li strong {
+  color: var(--dish-secondary);
+  font-weight: 400;
+}
+.pocket-dish .venue-table-order-result.sent .dish-tip-breakdown {
+  margin-top: 10px;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-receipt-total {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dish-divider);
+  font-size: 15px;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-receipt-total span {
+  color: var(--dish-secondary);
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-receipt-total strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.pocket-dish .venue-table-sent-help {
+  margin: 0;
+  color: var(--dish-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-order-result-notes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* History details: tracking card + paper receipt. */
+.pocket-dish .venue-table-order-result.details {
+  margin: 0;
+  padding: 16px 16px 20px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--dish-card);
+  font-variant-numeric: tabular-nums;
+}
+.pocket-dish .venue-table-track {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding: 18px 20px 20px;
+  border-radius: 16px;
+  background: #fff;
+}
+.pocket-dish .venue-table-track-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pocket-dish .venue-table-track-head > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.pocket-dish .venue-table-track-head strong {
+  font-size: 16px;
+  font-weight: 700;
+  outline: none;
+}
+.pocket-dish .venue-table-track-head > div > span {
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+}
+.pocket-dish .venue-table-track-icon {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.pocket-dish .venue-table-track-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--dish-cta);
+  animation: dish-track-pulse 1.8s ease-out infinite;
+}
+.pocket-dish .venue-table-track-disc {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--dish-active);
+  color: var(--dish-cta);
+}
+.pocket-dish .venue-table-track:not(.done, .cancelled) .venue-table-track-disc svg {
+  animation: dish-track-bob 1.6s ease-in-out infinite;
+}
+.pocket-dish .venue-table-track.done .venue-table-track-disc {
+  background: #e3f5ea;
+  color: #18795b;
+}
+.pocket-dish .venue-table-track.cancelled .venue-table-track-disc {
+  background: #eef1f4;
+  color: var(--dish-secondary);
+}
+.pocket-dish .venue-table-track-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pocket-dish .venue-table-track-steps li {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--dish-muted, #737d87);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.pocket-dish .venue-table-track-steps li > span {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dish-divider);
+}
+.pocket-dish .venue-table-track-steps li.passed,
+.pocket-dish .venue-table-track-steps li.current {
+  color: var(--dish-text);
+}
+.pocket-dish .venue-table-track-steps li.current {
+  font-weight: 600;
+}
+.pocket-dish .venue-table-track-steps li.passed > span {
+  background: var(--dish-cta);
+}
+.pocket-dish .venue-table-track-steps li.current > span {
+  background: linear-gradient(90deg, #cfe8f7 0%, #087fbb 50%, #cfe8f7 100%);
+  background-size: 200% 100%;
+  animation: dish-track-fill 1.6s linear infinite;
+}
+.pocket-dish .venue-table-track.done .venue-table-track-steps li > span {
+  background: #5bbf84;
+}
+@keyframes dish-track-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes dish-track-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  25% {
+    transform: translateY(-2px) rotate(-10deg);
+  }
+  75% {
+    transform: translateY(-2px) rotate(10deg);
+  }
+}
+@keyframes dish-track-fill {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pocket-dish .venue-table-track-ring,
+  .pocket-dish .venue-table-track-disc svg,
+  .pocket-dish .venue-table-track-steps li.current > span {
+    animation: none !important;
+  }
+}
+.pocket-dish .venue-table-receipt-paper {
+  padding: 22px 20px 18px;
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+}
+.pocket-dish .venue-table-receipt-paper hr {
+  margin: 16px 0;
+  border: 0;
+  border-top: 1.5px dashed #dfe3e7;
+}
+.pocket-dish .venue-table-receipt-venue {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.pocket-dish .venue-table-receipt-logo {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--dish-venue-placeholder) center / cover no-repeat;
+}
+.pocket-dish .venue-table-receipt-venue strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+.pocket-dish .venue-table-receipt-venue span {
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-meta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--dish-secondary);
+  font-size: 13px;
+}
+.pocket-dish .venue-table-receipt-meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pocket-dish .venue-table-receipt-meta dt {
+  margin: 0;
+}
+.pocket-dish .venue-table-receipt-meta dd {
+  margin: 0;
+  color: var(--dish-text);
+}
+.pocket-dish .venue-table-receipt-meta > div:first-child dd {
+  font-weight: 600;
+}
+.pocket-dish .venue-table-order-result.details ul {
+  gap: 10px;
+  margin: 0;
+}
+.pocket-dish .venue-table-order-result.details li {
+  font-size: 15px;
+}
+.pocket-dish .venue-table-order-result.details li strong {
+  font-weight: 400;
+}
+.pocket-dish .venue-table-order-result.details .dish-tip-breakdown {
+  margin-top: 10px;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-total {
+  padding: 0;
+  border: 0;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-total span {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-total strong {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-payment {
+  margin-top: 14px;
+  color: var(--dish-muted, #737d87);
+}
+.pocket-dish .venue-table-receipt-edge {
+  height: 10px;
+  background: radial-gradient(circle at 6px 10px, var(--dish-card) 5px, #fff 5.5px) 0 0 / 12px 10px
+    repeat-x;
+  background-color: #fff;
+}
+
+/* History dialog header: grey round buttons; repeat button with icon. */
+.pocket-dish .venue-table-history-dialog .venue-table-order-panel > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px 16px;
+}
+.pocket-dish .venue-table-history-dialog .venue-table-order-panel > header > div {
+  flex: 1;
+  min-width: 0;
+}
+.pocket-dish .venue-table-history-dialog .venue-table-order-panel > header > button {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dish-card);
+  color: var(--dish-text);
+}
+.pocket-dish .venue-table-history-dialog .venue-table-order-panel > header > button svg {
+  width: 20px;
+  height: 20px;
+}
+.pocket-dish .venue-table-history-dialog .venue-table-cart-body {
+  padding: 0 16px 24px;
+}
+.pocket-dish .venue-table-repeat-footer .button.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ===== QR table: shared bill (prototype) ===== */
+.pocket-dish .dish-table-bill {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 0 0 32px;
+}
+.pocket-dish .dish-table-bill-header {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px 20px;
+  padding-top: 12px;
+  text-align: center;
+}
+.pocket-dish .dish-table-bill-header h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pocket-dish .dish-table-bill-header p {
+  margin: 2px 0 0;
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+}
+.pocket-dish .dish-table-bill-control {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--dish-text);
+  cursor: pointer;
+}
+.pocket-dish .dish-table-bill-control:hover {
+  background: var(--dish-active);
+}
+.pocket-dish .dish-table-bill-card {
+  margin: 8px 16px 0;
+  padding: 28px;
+  border-radius: 28px;
+  background: #fff;
+}
+.pocket-dish .dish-table-bill-card.dish-table-bill-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 0;
+  background: transparent;
+}
+.pocket-dish .dish-table-bill-orders,
+.pocket-dish .dish-table-bill-pay {
+  padding: 28px;
+  border-radius: 28px;
+  background: #fff;
+}
+.pocket-dish .dish-table-bill-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.pocket-dish .dish-table-bill-section-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pocket-dish .dish-table-bill-section-head span {
+  color: var(--dish-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pocket-dish .dish-table-bill-items {
+  display: grid;
+  margin: 0;
+}
+.pocket-dish .dish-table-bill-items li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border: 0;
+}
+.pocket-dish .dish-table-bill-thumb {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--dish-venue-placeholder);
+  color: var(--dish-muted, #737d87);
+}
+.pocket-dish .dish-table-bill-items li > div {
+  display: grid;
+  gap: 2px;
+}
+.pocket-dish .dish-table-bill-items li strong {
+  font-size: 15px;
+  font-weight: 400;
+}
+.pocket-dish .dish-table-bill-items small {
+  margin: 0;
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+}
+.pocket-dish .dish-table-bill-items li > b {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pocket-dish .dish-table-totals {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--dish-divider);
+}
+.pocket-dish .dish-table-totals > div {
+  padding: 0;
+  font-size: 14px;
+}
+.pocket-dish .dish-table-totals .dish-table-total {
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pocket-dish .dish-table-totals .dish-table-total dd {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pocket-dish .dish-table-bill-orders .dish-table-bill-note {
+  margin-top: 14px;
+  color: var(--dish-muted, #737d87);
+  font-size: 12px;
+}
+
+/* Payment methods: one grouped card. */
+.pocket-dish .dish-table-bill-pay .dish-table-payment {
+  margin: 0;
+}
+.pocket-dish .dish-table-methods {
+  display: grid;
+  gap: 10px;
+}
+.pocket-dish .dish-table-methods legend {
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pocket-dish .dish-table-methods-list {
+  display: grid;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--dish-card);
+}
+.pocket-dish .dish-table-methods label {
+  grid-template-columns: 44px minmax(0, 1fr) 20px;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0;
+  border-top: 1px solid var(--dish-divider);
+  border-radius: 0;
+  background: transparent;
+}
+.pocket-dish .dish-table-methods-list label:first-child {
+  border-top: 0;
+}
+.pocket-dish .dish-table-methods label:hover {
+  background: transparent;
+}
+.pocket-dish .dish-table-methods label.selected {
+  box-shadow: none;
+}
+.pocket-dish .dish-table-method-icon {
+  width: 44px;
+  height: 30px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dish-text);
+}
+.pocket-dish .dish-table-method-icon.method-card {
+  background: #4a9fd8;
+  color: #fff;
+}
+.pocket-dish .dish-table-method-icon.method-cash {
+  background: #5bbf84;
+  color: #fff;
+}
+.pocket-dish .dish-table-methods strong {
+  font-size: 15px;
+  font-weight: 400;
+}
+.pocket-dish .dish-table-method-radio {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid #d6dbde;
+}
+.pocket-dish .dish-table-methods label.selected .dish-table-method-radio {
+  border: 6px solid var(--dish-cta);
+}
+.pocket-dish .dish-table-payment-actions {
+  display: flex;
+  gap: 8px;
+  margin: 24px 0 0;
+}
+.pocket-dish .dish-table-split,
+.pocket-dish .dish-table-pay {
+  height: 56px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pocket-dish .dish-table-split {
+  flex: none;
+  padding: 0 22px;
+  background: var(--dish-card);
+  color: var(--dish-text);
+}
+.pocket-dish .dish-table-split:hover {
+  background: #eef1f4;
+}
+.pocket-dish .dish-table-pay {
+  flex: 1;
+  padding: 0 16px;
+  background: var(--dish-cta);
+  color: #fff;
+}
+.pocket-dish .dish-table-pay:hover:not(:disabled) {
+  background: var(--dish-cta-hover);
+}
+.pocket-dish .dish-table-pay:disabled {
+  background: var(--dish-card);
+  color: var(--dish-disabled, #a2aab2);
+  cursor: default;
+}
+.pocket-dish .dish-table-bill-pay .dish-table-bill-note {
+  margin-top: 12px;
+}
+.pocket-dish .dish-table-bill-pay .dish-table-pay-panel {
+  margin-top: 0;
+  padding: 16px;
+  border-radius: 20px;
+}
+.pocket-dish .dish-table-bill-pay .dish-table-pay-panel strong {
+  font-size: 16px;
+}
+.pocket-dish .dish-table-bill-pay .dish-table-pay-panel p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.pocket-dish .dish-table-empty .dish-table-empty-icon {
+  background: #4a9fd8;
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .pocket-dish .dish-table-bill {
+    background: #fff;
+    min-height: 100dvh;
+  }
+  .pocket-dish .dish-table-bill-control {
+    background: var(--dish-card);
+  }
+  .pocket-dish .dish-table-bill-card.dish-table-bill-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin: 8px 16px 0;
+  }
+  .pocket-dish .dish-table-bill-orders,
+  .pocket-dish .dish-table-bill-pay {
+    padding: 0;
+    border-radius: 0;
+  }
+  .pocket-dish .dish-table-bill-card {
+    padding: 0;
+  }
+  .pocket-dish .dish-table-bill .dish-table-empty {
+    padding: 32px 24px;
+    border-radius: 24px;
+    background: var(--dish-card);
+  }
+}
+
+/* Toast: dark pill at the top center (prototype). */
+.pocket-dish .toast.dish-toast {
+  position: fixed;
+  top: 16px;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #202831;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 8px 28px rgba(23, 33, 43, 0.2);
+  transform: translateX(-50%);
+  animation: dish-toast-in 0.22s ease-out;
+}
+.pocket-dish .toast.dish-toast svg {
+  flex: none;
+  color: #fff;
+}
+@keyframes dish-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pocket-dish .toast.dish-toast {
+    animation: none;
+  }
+}
+
+/* Rating chip "4.3 (4) ›" and no floating back arrow over the table menu cover (desktop). */
+.pocket-dish .venue-facts .venue-public-rating {
+  gap: 4px;
+}
+.pocket-dish .venue-public-rating-count {
+  color: var(--dish-secondary);
+  font-weight: 500;
+}
+.pocket-dish .venue-facts .venue-public-rating > svg:last-child {
+  color: var(--dish-muted, #737d87);
+}
+@media (min-width: 761px) {
+  .pocket-dish .venue-table-mode > .back-link {
+    display: none;
+  }
+}
+
+/* Mobile table menu: centered title in the scrolled bar (prototype). */
+@media (max-width: 760px) {
+  .pocket-dish
+    .dish-real-venue-detail.venue-table-mode
+    .venue-mobile-toolbar
+    .venue-mobile-toolbar-title {
+    left: 72px;
+    right: 72px;
+    max-width: none;
+    text-align: center;
+    transform: none;
+  }
+}
+
+/* Mobile cart: full screen, grey round close, total and slider pinned to the bottom. */
+@media (max-width: 760px) {
+  .pocket-dish .venue-table-cart-dialog .venue-table-order-panel {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 100dvh;
+  }
+  .pocket-dish .venue-table-cart-dialog .venue-table-order-panel > header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pocket-dish .venue-table-cart-dialog .venue-table-order-panel > header > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .pocket-dish .venue-table-cart-dialog .venue-table-order-panel > header > button {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: var(--dish-card);
+    color: var(--dish-text);
+  }
+  .pocket-dish .venue-table-cart-dialog .venue-table-order-panel > header > button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .pocket-dish .venue-table-cart-dialog .venue-table-cart-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .pocket-dish .venue-table-cart-dialog .venue-table-cart-footer {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+  }
+}
+
+/* Tip for the waiter on the table bill (chosen at final payment, not per order). */
+.pocket-dish .dish-bill-tip {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.pocket-dish .dish-bill-tip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pocket-dish .dish-bill-tip-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #202831;
+}
+.pocket-dish .dish-bill-tip-head span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #596775;
+}
+.pocket-dish .dish-bill-tip-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: #f7f8fa;
+}
+.pocket-dish .dish-bill-tip-options button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #596775;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.pocket-dish .dish-bill-tip-options button[aria-pressed="true"] {
+  background: #fff;
+  color: #202831;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(23, 33, 43, 0.1);
+}
+.pocket-dish .dish-bill-tip-custom {
+  display: grid;
+  gap: 8px;
+}
+.pocket-dish .dish-bill-tip-custom label {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 16px;
+  border: 1.5px solid #087fbb;
+  border-radius: 16px;
+  background: #fff;
+}
+.pocket-dish .dish-bill-tip-custom label.invalid {
+  border-color: #e8726e;
+}
+.pocket-dish .dish-bill-tip-custom label > span {
+  font-size: 17px;
+  font-weight: 600;
+  color: #596775;
+}
+.pocket-dish .dish-bill-tip-custom input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: #202831;
+}
+.pocket-dish .dish-bill-tip-custom label button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #f7f8fa;
+  color: #737d87;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pocket-dish .dish-bill-tip-quick {
+  display: flex;
+  gap: 8px;
+}
+.pocket-dish .dish-bill-tip-quick button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #f7f8fa;
+  color: #202831;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pocket-dish .dish-bill-tip-quick button:hover {
+  background: #eef1f4;
+}
+
+/* «Hours, address and contacts ›» row under the venue details line. */
+.pocket-dish .venue-info-row-wrap {
+  position: relative;
+  display: flex;
+}
+.pocket-dish .venue-info-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #087fbb;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.pocket-dish .venue-info-row svg {
+  flex: none;
+}
+.pocket-dish .venue-info-row:hover {
+  color: #066ea4;
+}
+.pocket-dish .venue-info-row:focus-visible {
+  outline: 2px solid var(--dish-cta);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+@media (min-width: 761px) {
+  .pocket-dish .venue-info-row-wrap .venue-info-overlay {
+    top: calc(100% + 8px);
+    left: 0;
+    width: 420px;
+  }
+}
+
+/* Rating and reviews sheet: summary with distribution, avatar rows, replies. */
+.pocket-dish .venue-reviews-dialog {
+  width: min(560px, 100%);
+  border-radius: 28px;
+}
+.pocket-dish .venue-reviews-dialog > header {
+  padding: 20px 20px 8px;
+}
+.pocket-dish .venue-reviews-dialog > header h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+.pocket-dish .venue-reviews-dialog > header button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #f7f8fa;
+}
+.pocket-dish .venue-reviews-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+}
+.pocket-dish .venue-reviews-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 28px;
+  align-items: center;
+  padding-bottom: 20px;
+}
+.pocket-dish .venue-reviews-score {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0;
+}
+.pocket-dish .venue-reviews-score strong {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.pocket-dish .venue-reviews-score > span:last-child {
+  color: #737d87;
+  font-size: 13px;
+}
+.pocket-dish .venue-reviews-dialog .venue-review-stars {
+  display: inline-flex;
+  gap: 2px;
+  color: #e3e7eb;
+}
+.pocket-dish .venue-reviews-dialog .venue-review-stars .on {
+  color: #f2a54a;
+}
+.pocket-dish .venue-reviews-bars {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pocket-dish .venue-reviews-bars li {
+  display: grid;
+  grid-template-columns: 10px 1fr 16px;
+  align-items: center;
+  gap: 10px;
+  color: #737d87;
+  font-size: 12px;
+}
+.pocket-dish .venue-reviews-bars li > span:last-child {
+  text-align: right;
+}
+.pocket-dish .venue-reviews-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eef1f4;
+}
+.pocket-dish .venue-reviews-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #f2a54a;
+}
+.pocket-dish .venue-reviews-list {
+  overflow: visible;
+  padding: 16px 0 0;
+  border-top: 1px solid #e9edf0;
+}
+.pocket-dish .venue-reviews-list > h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.pocket-dish .venue-reviews-list > h3 span {
+  color: #737d87;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pocket-dish .venue-reviews-list > article {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 4px 12px;
+  padding: 16px 0;
+  border-top: 0;
+}
+.pocket-dish .venue-reviews-list > article + article {
+  border-top: 1px solid #e9edf0;
+}
+.pocket-dish .venue-review-avatar {
+  grid-row: span 3;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e0f3ff;
+  color: #087fbb;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pocket-dish .venue-review-meta {
+  align-items: center;
+}
+.pocket-dish .venue-review-meta > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.pocket-dish .venue-review-meta strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pocket-dish .venue-review-meta small {
+  color: #737d87;
+  font-size: 13px;
+}
+.pocket-dish .venue-reviews-list article > p {
+  grid-column: 2;
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #202831;
+}
+.pocket-dish .venue-review-reply {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+}
+.pocket-dish .venue-review-reply > svg {
+  flex: none;
+  margin-top: 1px;
+  color: #a2aab2;
+}
+.pocket-dish .venue-review-reply strong {
+  color: #596775;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .venue-review-reply p {
+  margin: 2px 0 0;
+  color: #596775;
+  font-size: 14px;
+  line-height: 1.45;
+}
+@media (max-width: 760px) {
+  .pocket-dish .venue-reviews-overlay {
+    align-items: end;
+    padding: 0;
+  }
+  .pocket-dish .venue-reviews-dialog {
+    width: 100%;
+    height: 92dvh;
+    max-height: 92dvh;
+    border-radius: 28px 28px 0 0;
+    animation: dish-sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pocket-dish .venue-reviews-dialog > header {
+    padding: 20px 20px 8px;
+  }
+  .pocket-dish .venue-reviews-body {
+    padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .pocket-dish .venue-reviews-list {
+    padding: 16px 0 0;
+  }
+}
+@keyframes dish-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Scrolled mobile table bar keeps only back, the title and search (prototype). */
+@media (max-width: 760px) {
+  .pocket-dish
+    .dish-real-venue-detail.venue-table-mode
+    .venue-mobile-toolbar.compact
+    :is(.venue-toolbar-language, .venue-toolbar-view) {
+    display: none;
+  }
+}
+
+/* Account sheet (prototype): «Account» title with a grey close, white cards on grey. */
+.pocket-dish .venue-menu-settings .dish-account-sheet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 8px;
+}
+.pocket-dish .venue-menu-settings .dish-account-sheet-heading h2 {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: left;
+}
+.pocket-dish .dish-account-sheet-close {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f7f8fa;
+  color: #202831;
+  cursor: pointer;
+}
+.pocket-dish
+  .venue-menu-settings
+  .dish-account-sheet-heading
+  + .dish-account-menu
+  > .dish-account-intro {
+  padding-top: 12px;
+}
+.pocket-dish .dish-account-menu {
+  gap: 8px;
+  background: transparent;
+}
+.pocket-dish .dish-account-menu > .dish-account-card:last-child {
+  flex: none;
+  padding-bottom: 20px;
+  border-radius: 26px;
+}
+.pocket-dish .dish-account-menu > .dish-account-intro:last-child {
+  border-radius: 0 0 26px 26px;
+}
+.pocket-dish .dish-account-row-value {
+  margin-left: auto;
+  color: #737d87;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pocket-dish .dish-account-row-value + .dish-account-chevron {
+  margin-left: 4px;
+}
+/* Subpages: centred title, white round back button on grey. */
+.pocket-dish .venue-menu-settings .dish-account-subpage-heading {
+  min-height: 0;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+  background: transparent;
+}
+.pocket-dish .venue-menu-settings .dish-account-subpage-heading .dish-back-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #202831;
+}
+.pocket-dish .venue-menu-settings .dish-account-subpage-heading h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.pocket-dish .dish-language-card {
+  flex: none;
+  margin: 8px 16px 0;
+  padding: 4px 16px;
+  border-radius: 20px;
+  background: #fff;
+}
+.pocket-dish .dish-language-card .dish-mobile-selection-options button {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 64px;
+}
+.pocket-dish .dish-language-card .dish-mobile-selection-options button > svg {
+  margin-left: auto;
+  color: #087fbb;
+}
+.pocket-dish .dish-language-copy {
+  display: grid;
+  gap: 2px;
+}
+.pocket-dish .dish-language-copy small {
+  color: #737d87;
+  font-size: 13px;
+  font-weight: 400;
+}
+.pocket-dish .dish-account-row:has(.dish-account-row-value) {
+  grid-template-columns: 40px minmax(0, 1fr) auto 18px;
+}
+.pocket-dish .dish-account-row-value + .dish-account-chevron {
+  margin-left: 0;
+}
+
+/* Personal details and Security pages (prototype): grey page, white round back, cards. */
+.pocket-dish .dish-settings .dish-account-heading {
+  min-height: 0;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+  background: transparent;
+}
+.pocket-dish .dish-settings .dish-account-heading .dish-back-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #202831;
+}
+.pocket-dish .dish-settings .dish-account-heading .dish-back-button svg {
+  width: 22px;
+  height: 22px;
+}
+.pocket-dish .dish-settings .dish-account-heading h1 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.pocket-dish .dish-settings-detail .account-page {
+  gap: 8px;
+}
+.pocket-dish .dish-settings-detail .account-profile-hero {
+  padding: 24px 24px 28px;
+  border-radius: 26px;
+}
+.pocket-dish .dish-settings-detail .field input {
+  min-height: 52px;
+  border-radius: 16px;
+}
+.pocket-dish .dish-settings-detail .account-locked-input {
+  position: relative;
+  display: block;
+}
+.pocket-dish .dish-settings-detail .account-locked-input input {
+  width: 100%;
+  padding-right: 44px;
+  border-color: transparent;
+  background: #f7f8fa;
+  color: #737d87;
+}
+.pocket-dish .dish-settings-detail .account-locked-input svg {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  color: #a2aab2;
+  transform: translateY(-50%);
+}
+.pocket-dish .dish-settings-detail .account-field-hint {
+  margin: 8px 0 0;
+  color: #737d87;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pocket-dish .dish-settings-detail .account-field-hint button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #087fbb;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pocket-dish .dish-settings-detail .account-profile-form > footer .button {
+  min-height: 52px;
+  border-radius: 16px;
+}
+
+/* Security rows: tone icon, two lines, chevron; the whole row opens the editor. */
+.pocket-dish .dish-settings-detail:not([data-section="profile"]) .account-section-panel {
+  border-radius: 26px 26px 0 0;
+}
+.pocket-dish .dish-settings-detail .account-security-list > div {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 0;
+}
+.pocket-dish .dish-settings-detail .account-security-list > div + div {
+  border-top: 0;
+}
+.pocket-dish .dish-settings-detail .account-security-list > div > .dish-account-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.pocket-dish .dish-settings-detail .account-security-list p {
+  margin-top: 2px;
+  color: #737d87;
+  font-size: 14px;
+}
+.pocket-dish .dish-settings-detail .account-security-list .button {
+  position: static;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: #a2aab2;
+}
+.pocket-dish .dish-settings-detail .account-security-list .button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.pocket-dish .dish-settings-detail .account-security-list > div > .dish-account-icon {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--dish-tone), #fff 20%),
+    color-mix(in srgb, var(--dish-tone), #000 8%)
+  );
+  color: #fff;
+}
+.pocket-dish .dish-settings-detail .account-security-list > div > .button {
+  grid-column: 3;
+  grid-row: 1;
+  width: auto;
+}
+
+/* Dish card (prototype): photo inside the padding with the close on it, name and price,
+   weight chip, description, nutrition card, full-width Add. Sheet on mobile, modal on desktop. */
+.pocket-dish dialog.venue-preorder-product-dialog {
+  width: min(480px, calc(100vw - 48px));
+  max-height: 90dvh;
+  border-radius: 28px;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px 20px 0;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-image {
+  position: relative;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 20px;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-close {
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 1px 4px rgba(23, 33, 43, 0.12);
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-info {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin: 0;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-heading h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-heading > strong {
+  font-size: 20px;
+  font-weight: 700;
+}
+.pocket-dish .venue-preorder-product-weight {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f7f8fa;
+  color: #596775;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-info > p {
+  margin: 0;
+  color: #596775;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-product-nutrition {
+  margin-top: 6px;
+  padding: 14px 16px 16px;
+  border-radius: 20px;
+  background: #f7f8fa;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-product-nutrition > p {
+  margin: 0 0 10px;
+  color: #737d87;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-product-nutrition dl {
+  gap: 0;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-product-nutrition dl > div {
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-product-nutrition dl > div + div {
+  border-left: 1px solid #e9edf0;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-product-nutrition dd {
+  font-size: 17px;
+  font-weight: 700;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-product-nutrition dt {
+  color: #737d87;
+  font-size: 12px;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-footer {
+  padding: 16px 20px 20px;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-action {
+  gap: 8px;
+}
+.pocket-dish
+  .venue-preorder-product-dialog
+  .venue-preorder-product-action
+  .venue-preorder-cart-quantity {
+  min-height: 56px;
+  gap: 6px;
+  padding: 0 6px;
+  background: #f7f8fa;
+}
+.pocket-dish
+  .venue-preorder-product-dialog
+  .venue-preorder-product-action
+  .venue-preorder-cart-quantity
+  button {
+  width: 44px;
+  height: 44px;
+  background: #fff;
+}
+.pocket-dish .venue-preorder-product-dialog .venue-preorder-product-action > button {
+  min-height: 56px;
+  padding: 0 20px;
+  border-radius: 16px !important;
+  font-size: 16px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .pocket-dish dialog.venue-preorder-product-dialog {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 28px 28px 0 0;
+  }
+  .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-main {
+    padding: 16px 16px 0;
+  }
+  .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-image {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border-radius: 20px;
+  }
+  .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-info {
+    padding: 0;
+  }
+  .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-footer {
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  /* Swipe-down zone over the top of the photo; no visible grabber in the design. */
+  .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-handle {
+    height: 28px;
+  }
+  .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-handle > span {
+    opacity: 0;
+  }
+}
+
+/* Account cards hug their rows; the last one does not stretch or add extra bottom space. */
+.pocket-dish .dish-account-menu > .dish-account-card:not(.dish-account-intro) {
+  padding: 4px 20px;
+}
+.pocket-dish .dish-account-menu > .dish-account-card:not(.dish-account-intro):last-child {
+  padding-bottom: 4px;
+}
+.pocket-dish .dish-account-menu .dish-account-row {
+  min-height: 64px;
+  padding: 10px 0;
+}
+
+/* Dish account forms (prototype): small labels, 56px inputs, one full-width action that is
+   grey until it can be used. */
+.pocket-dish .dish-settings-detail :is(.account-profile-form, .account-password-form) .form-grid {
+  gap: 14px;
+}
+.pocket-dish .dish-settings-detail .field > span:first-child {
+  color: #596775;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .dish-settings-detail .field input {
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid #dedede;
+  border-radius: 16px;
+  font-size: 16px;
+}
+.pocket-dish .dish-settings-detail .account-password-input input {
+  padding-right: 52px;
+}
+.pocket-dish .dish-settings-detail .account-locked-input input {
+  border-color: transparent;
+}
+.pocket-dish .dish-settings-detail .account-form-intro {
+  margin: 0 0 16px;
+  color: #596775;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pocket-dish .dish-settings-detail .account-form-intro strong {
+  color: #202831;
+  font-weight: 700;
+}
+.pocket-dish .dish-settings-detail .account-form-divider {
+  width: 100%;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid #e9edf0;
+}
+.pocket-dish .dish-settings-detail .account-password-strength {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+.pocket-dish .dish-settings-detail .account-password-strength > span {
+  height: 4px;
+  border-radius: 999px;
+  background: #e9edf0;
+}
+.pocket-dish .dish-settings-detail .account-password-strength[data-score="1"] .on {
+  background: #e8726e;
+}
+.pocket-dish .dish-settings-detail .account-password-strength[data-score="2"] .on {
+  background: #f2a54a;
+}
+.pocket-dish .dish-settings-detail .account-password-strength[data-score="3"] .on {
+  background: #4a9fd8;
+}
+.pocket-dish .dish-settings-detail .account-password-strength[data-score="4"] .on {
+  background: #5bbf84;
+}
+.pocket-dish .dish-settings-detail .account-password-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+.pocket-dish
+  .dish-settings-detail
+  :is(.account-profile-form > footer, .account-password-actions)
+  .button {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 16px !important;
+  font-size: 16px;
+  font-weight: 600;
+  justify-content: center;
+}
+.pocket-dish
+  .dish-settings-detail
+  :is(.account-profile-form > footer, .account-password-actions)
+  .button.primary:not(:disabled),
+.pocket-dish
+  .dish-settings-detail
+  :is(.account-profile-form > footer, .account-password-actions)
+  .button[type="submit"]:not(:disabled) {
+  background: #087fbb;
+  color: #fff;
+}
+.pocket-dish
+  .dish-settings-detail
+  :is(.account-profile-form > footer, .account-password-actions)
+  .button:disabled {
+  background: #f7f8fa;
+  color: #a2aab2;
+  opacity: 1;
+}
+.pocket-dish .dish-settings-detail .account-profile-form > footer {
+  margin-top: 18px;
+}
+
+/* Receipt fixes: square venue logo, label/value rows across the full width, step labels on one line. */
+.pocket-dish .venue-table-receipt-venue .venue-table-receipt-logo {
+  display: block;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-meta {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-meta > div {
+  width: 100%;
+}
+.pocket-dish .venue-table-order-result.details .venue-table-receipt-meta dd {
+  text-align: right;
+}
+.pocket-dish .venue-table-order-result .venue-table-track-steps li {
+  display: grid;
+  margin: 0;
+  color: var(--dish-muted, #737d87);
+  font-size: 12px;
+  overflow-wrap: normal;
+  hyphens: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pocket-dish .venue-table-order-result .venue-table-track-steps li:is(.passed, .current) {
+  color: var(--dish-text);
+}
+.pocket-dish .venue-table-order-result .venue-table-track {
+  padding: 16px;
+}
+@media (max-width: 760px) {
+  .pocket-dish .dish-real-venue-detail .venue-mobile-toolbar-actions {
+    gap: 8px;
+  }
+}
+
+/* Reservation details (prototype): summary card, status pill, bordered info card with the
+   venue row, grey pre-order card, grey cancel button. Modal on desktop, sheet on mobile. */
+.pocket-dish dialog.my-reservation-panel {
+  inset: 0;
+  width: min(480px, calc(100vw - 48px));
+  height: auto;
+  max-height: 90dvh;
+  margin: auto;
+  border-radius: 28px;
+}
+.pocket-dish dialog.my-reservation-panel[open] {
+  animation: dish-sheet-fade 200ms ease-out both;
+}
+.pocket-dish .my-reservation-panel .my-reservation-panel-header {
+  gap: 12px;
+  padding: 20px 20px 0;
+}
+.pocket-dish .my-reservation-panel .my-reservation-panel-header h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.pocket-dish .my-reservation-panel .my-reservation-panel-header button {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 999px;
+  background: #f7f8fa;
+}
+.pocket-dish .my-reservation-panel .my-reservation-panel-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px 24px;
+}
+.pocket-dish .my-res-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #f7f8fa;
+}
+.pocket-dish .my-res-date {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  width: 60px;
+  height: 64px;
+  border-radius: 16px;
+  background: #e0f3ff;
+  color: #087fbb;
+}
+.pocket-dish .my-res-date span {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.pocket-dish .my-res-date strong {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.pocket-dish .my-res-summary h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.pocket-dish .my-res-summary p {
+  margin: 0;
+  color: #596775;
+  font-size: 14px;
+}
+.pocket-dish .my-res-summary small {
+  color: #737d87;
+  font-size: 13px;
+}
+.pocket-dish .my-res-status-row {
+  display: flex;
+}
+.pocket-dish .my-res-status-row .my-reservation-status {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f7f8fa;
+  color: #596775;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pocket-dish .my-res-status-row .my-reservation-status:is(.confirmed, .seated) {
+  background: #e0f3ff;
+  color: #087fbb;
+}
+.pocket-dish .my-res-info {
+  display: grid;
+  padding: 0 16px;
+  border: 1px solid #e9edf0;
+  border-radius: 20px;
+}
+.pocket-dish .my-res-info-row {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+}
+.pocket-dish .my-res-info-row + .my-res-info-row {
+  border-top: 1px solid #e9edf0;
+}
+.pocket-dish .my-res-info-row h3,
+.pocket-dish .my-res-label,
+.pocket-dish .my-res-preorder h3 {
+  margin: 0;
+  color: #596775;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .my-res-info-row:first-child h3 {
+  margin-bottom: 2px;
+}
+.pocket-dish .my-res-info-row p {
+  margin: 0;
+  color: #202831;
+  font-size: 15px;
+}
+.pocket-dish .my-res-info-row strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pocket-dish .my-res-info-row.my-reservation-contacts span {
+  color: #596775;
+  font-size: 14px;
+}
+.pocket-dish button.my-res-venue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #e9edf0;
+  background: none;
+  color: #202831;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pocket-dish button.my-res-venue > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 15px;
+}
+.pocket-dish .my-res-open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #f7f8fa;
+  color: #087fbb;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pocket-dish button.my-res-venue:hover .my-res-open {
+  background: #e0f3ff;
+}
+.pocket-dish .my-reservation-panel .my-res-preorder {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 20px;
+  background: #f7f8fa;
+}
+.pocket-dish .my-reservation-panel .my-res-preorder ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pocket-dish .my-reservation-panel .my-res-preorder li,
+.pocket-dish .my-reservation-panel .my-res-preorder > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+}
+.pocket-dish .my-reservation-panel .my-res-preorder li > span:last-child,
+.pocket-dish .my-reservation-panel .my-res-preorder-line > span:last-child {
+  color: #596775;
+}
+.pocket-dish .my-reservation-panel .my-res-preorder .my-res-preorder-total {
+  padding-top: 12px;
+  border-top: 1px solid #e9edf0;
+}
+.pocket-dish .my-res-preorder-total > span {
+  color: #596775;
+}
+.pocket-dish .my-res-preorder-total strong {
+  font-weight: 700;
+}
+.pocket-dish .my-reservation-panel .my-res-preorder > p {
+  margin: 0;
+  color: #596775;
+  font-size: 15px;
+}
+.pocket-dish .my-res-cancel {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: #f7f8fa;
+  color: #c23e43;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pocket-dish .my-res-cancel:hover {
+  background: #fdeeee;
+}
+.pocket-dish .my-reservation-panel .my-res-confirm {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff5f5;
+}
+.pocket-dish .my-reservation-panel .my-res-confirm h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.pocket-dish .my-reservation-panel .my-res-confirm p {
+  margin: 0;
+  color: #596775;
+  font-size: 14px;
+}
+.pocket-dish .my-reservation-panel .my-res-confirm .my-reservation-cancel-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pocket-dish .my-reservation-panel .my-res-confirm .button {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px !important;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .pocket-dish dialog.my-reservation-panel {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 92dvh;
+    margin: 0;
+    border-radius: 28px 28px 0 0;
+  }
+  .pocket-dish dialog.my-reservation-panel[open] {
+    animation: dish-sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .pocket-dish .my-reservation-panel .my-reservation-panel-header {
+    padding: 20px 16px 0;
+  }
+  .pocket-dish .my-reservation-panel .my-reservation-panel-scroll {
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+}
+@keyframes dish-sheet-fade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.pocket-dish .my-res-info button.my-res-venue {
+  min-height: 0;
+  padding: 14px 0;
+  border-radius: 0;
+}
+
+/* Mobile search (prototype): the bar replaces the toolbar, the hero hides, and the menu with
+   its category tabs stays below and filters in place. */
+@media (max-width: 760px) {
+  .pocket-dish .dish-real-venue-detail.venue-search-active > .venue-detail-page {
+    display: block;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-search-active .venue-overview-block,
+  .pocket-dish .dish-real-venue-detail.venue-search-active > .back-link {
+    display: none;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-search-active .venue-mobile-search {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-search-active .venue-mobile-search-bar {
+    min-height: 56px;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pocket-dish .dish-real-venue-detail.venue-search-active .venue-mobile-search-bar input {
+    font-size: 16px;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-search-active .venue-public-category-sticky-shell {
+    top: calc(56px + env(safe-area-inset-top, 0px));
+  }
+  .pocket-dish .venue-search-empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 56px 0;
+    color: #737d87;
+    text-align: center;
+  }
+  .pocket-dish .venue-search-empty p {
+    margin: 0;
+    color: #596775;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 760px) {
+  /* The search bar is 56px, not the 68px toolbar: keep the tabs flush under it. */
+  .pocket-dish .dish-real-venue-detail.venue-search-active .venue-category-controls {
+    top: calc(56px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Order history details: status hero, vertical timeline and a receipt drawer at the bottom. */
+@keyframes dish-history-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+.pocket-dish .venue-table-history-dialog .venue-table-order-panel {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+.pocket-dish .venue-table-order-result.details {
+  /* Room for the closed drawer (header, plus the action when there is one). */
+  --receipt-peek: 96px;
+  /* The drawer is pinned to the dialog panel, not to this scrolling section. */
+  position: static;
+  padding: 0 0 calc(var(--receipt-peek) + 24px);
+  border-radius: 0;
+  background: transparent;
+}
+.pocket-dish .venue-table-order-result.details.has-action {
+  --receipt-peek: calc(186px + env(safe-area-inset-bottom, 0px));
+}
+.pocket-dish .venue-order-hero {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 24px;
+  padding: 22px 20px;
+  border-radius: 24px;
+  background: linear-gradient(165deg, #1597d6 0%, #087fbb 60%, #066a9e 100%);
+  box-shadow: 0 10px 28px rgba(32, 40, 49, 0.14);
+  color: #fff;
+}
+.pocket-dish .venue-order-hero.cancelled {
+  background: linear-gradient(165deg, #8a96a3 0%, #596775 100%);
+}
+.pocket-dish .venue-order-hero strong {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+  outline: none;
+}
+.pocket-dish .venue-order-hero span {
+  font-size: 14px;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline {
+  display: grid;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  column-gap: 16px;
+  padding-bottom: 30px;
+  font-size: inherit;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline li:last-child {
+  padding-bottom: 0;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50px;
+  bottom: 6px;
+  left: 21px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--dish-divider);
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline li.passed::after {
+  background: var(--dish-cta);
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline li.current::after {
+  background: linear-gradient(180deg, #087fbb 0%, #e3f1f9 50%, #087fbb 100%);
+  background-size: 100% 200%;
+  animation: dish-timeline-fill 1.4s linear infinite;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline-dot {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--dish-cta);
+  animation: dish-track-pulse 1.8s ease-out infinite;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline-disc {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f0f1f5;
+  color: var(--dish-disabled, #a2aab2);
+  transition:
+    background 0.4s,
+    color 0.4s;
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li.passed
+  .venue-order-timeline-disc {
+  background: var(--dish-cta);
+  color: #fff;
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li.current
+  .venue-order-timeline-disc {
+  background: #e3f1f9;
+  color: var(--dish-cta);
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li.current
+  .venue-order-timeline-disc
+  svg {
+  animation: dish-track-bob 1.6s ease-in-out infinite;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline-copy {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 11px;
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li:is(.passed, .current)
+  .venue-order-timeline-copy {
+  padding-top: 2px;
+}
+.pocket-dish .venue-table-order-result.details .venue-order-timeline-copy > span {
+  color: var(--dish-muted, #737d87);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li:is(.passed, .current)
+  .venue-order-timeline-copy
+  > span {
+  color: var(--dish-text);
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li.current
+  .venue-order-timeline-copy
+  > span {
+  font-weight: 700;
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li
+  .venue-order-timeline-copy
+  small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+}
+.pocket-dish
+  .venue-table-order-result.details
+  .venue-order-timeline
+  li.current
+  .venue-order-timeline-copy
+  small {
+  color: var(--dish-cta);
+  font-weight: 600;
+}
+@keyframes dish-timeline-fill {
+  0% {
+    background-position: 0 100%;
+  }
+  100% {
+    background-position: 0 -100%;
+  }
+}
+.pocket-dish .venue-order-receipt-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgba(32, 40, 49, 0.32);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.pocket-dish .receipt-open .venue-order-receipt-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+.pocket-dish .venue-order-receipt-drawer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  /* Closed: as tall as the header and the action; the receipt itself is collapsed. */
+  height: auto;
+  max-height: calc(100% - 76px);
+  interpolate-size: allow-keywords;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  box-shadow: 0 -10px 40px rgba(32, 40, 49, 0.1);
+  color: var(--dish-text);
+  transition: height 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pocket-dish .receipt-open .venue-order-receipt-drawer {
+  height: calc(100% - 76px);
+}
+.pocket-dish .venue-order-receipt-toggle {
+  flex: none;
+  display: grid;
+  width: 100%;
+  padding: 10px 20px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pocket-dish .venue-order-receipt-handle {
+  justify-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: #dfe3e7;
+}
+.pocket-dish .venue-order-receipt-summary {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 24px;
+  align-items: center;
+  gap: 12px;
+}
+.pocket-dish .venue-order-receipt-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--dish-card);
+}
+.pocket-dish .venue-order-receipt-summary > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pocket-dish .venue-order-receipt-summary strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.pocket-dish .venue-order-receipt-summary small {
+  overflow: hidden;
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pocket-dish .venue-order-receipt-summary b {
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pocket-dish .venue-order-receipt-summary > svg {
+  color: var(--dish-muted, #737d87);
+  transition: transform 0.3s;
+}
+.pocket-dish .receipt-open .venue-order-receipt-summary > svg {
+  transform: rotate(180deg);
+}
+/* Always flexible with a zero basis: closed it adds no height, and while the drawer
+   animates it takes the remaining space, so the action stays pinned to the bottom. */
+.pocket-dish .venue-order-receipt-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 16px;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+.pocket-dish .receipt-open .venue-order-receipt-scroll {
+  padding-bottom: 16px;
+  overflow-y: auto;
+}
+.pocket-dish .venue-order-receipt-card {
+  padding: 16px 16px 20px;
+  border-radius: 24px;
+  background: var(--dish-card);
+  font-variant-numeric: tabular-nums;
+}
+.pocket-dish .venue-order-receipt-action {
+  flex: none;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--dish-divider);
+  background: #fff;
+}
+.pocket-dish .venue-order-receipt-action .button {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--dish-cta);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.pocket-dish .venue-order-receipt-action .button:hover:not(:disabled) {
+  background: #066ea4;
+}
+.pocket-dish .venue-order-receipt-action .button:disabled {
+  background: var(--dish-disabled, #a2aab2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pocket-dish .venue-table-order-result.details .venue-order-timeline li.current::after,
+  .pocket-dish .venue-table-order-result.details .venue-order-timeline-ring,
+  .pocket-dish
+    .venue-table-order-result.details
+    .venue-order-timeline
+    li.current
+    .venue-order-timeline-disc
+    svg,
+  .pocket-dish .venue-table-history-dialog {
+    animation: none !important;
+  }
+}
+
+/* ===== QR table: shared bill v2 — side panel on desktop, payment sheet, called card ===== */
+.pocket-dish .dish-table-bill-close {
+  display: none;
+}
+.pocket-dish .dish-table-bill .dish-table-bill-control {
+  background: var(--dish-card);
+}
+.pocket-dish .dish-table-bill .dish-table-bill-control:hover {
+  background: var(--dish-active);
+}
+.pocket-dish .dish-table-bill .dish-table-bill-card.dish-table-bill-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  margin: 8px 16px 0;
+}
+.pocket-dish .dish-table-bill .dish-table-bill-orders,
+.pocket-dish .dish-table-bill .dish-table-bill-pay {
+  padding: 0;
+  border-radius: 0;
+}
+.pocket-dish .dish-table-bill-thumb {
+  background: repeating-linear-gradient(135deg, #f7f8fa 0 6px, #eff2f5 6px 12px) center / cover
+    no-repeat;
+}
+@media (max-width: 760px) {
+  .pocket-dish .dish-table-home.behind-bill,
+  .pocket-dish .dish-table-bill-scrim {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  .pocket-dish .dish-table-bill-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgba(23, 33, 43, 0.4);
+    cursor: default;
+  }
+  .pocket-dish .dish-table-bill {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 60;
+    width: min(520px, calc(100% - 24px));
+    margin: 0;
+    padding: 0 0 32px;
+    overflow-y: auto;
+    border-radius: 28px;
+    background: #fff;
+    box-shadow: -12px 0 48px rgba(32, 40, 49, 0.16);
+    color: var(--dish-text);
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    animation: dish-history-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pocket-dish .dish-table-bill-back {
+    display: none;
+  }
+  .pocket-dish .dish-table-bill-close {
+    display: block;
+  }
+}
+
+/* Empty bill: centred, no card. */
+.pocket-dish .dish-table-bill .dish-table-empty {
+  display: grid;
+  justify-items: center;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 18vh 24px 0;
+  border-radius: 0;
+  background: none;
+  text-align: center;
+}
+.pocket-dish .dish-table-bill .dish-table-empty .dish-table-empty-icon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-radius: 999px;
+  background: #e3f1f9;
+  color: var(--dish-cta);
+}
+.pocket-dish .dish-table-bill .dish-table-empty h2 {
+  margin: 20px 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pocket-dish .dish-table-bill .dish-table-empty > p {
+  max-width: 280px;
+  margin: 0 auto 24px;
+  color: var(--dish-muted, #737d87);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pocket-dish .dish-table-bill .dish-table-empty > p.dish-table-zero {
+  margin-bottom: 6px;
+  color: var(--dish-text);
+  font-weight: 600;
+}
+.pocket-dish .dish-table-empty-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--dish-cta);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.pocket-dish .dish-table-empty-action:hover {
+  background: var(--dish-cta-hover, #066ea4);
+}
+
+/* «Оплатить через»: one row that opens the payment sheet. */
+.pocket-dish .dish-table-bill-pay .dish-table-payment > .dish-table-methods {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+.pocket-dish .dish-table-methods h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pocket-dish .dish-table-method-trigger {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--dish-card);
+  color: var(--dish-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pocket-dish .dish-table-method-trigger:hover {
+  background: #eef1f4;
+}
+.pocket-dish .dish-table-method-trigger > svg {
+  color: #a3abb3;
+}
+.pocket-dish .dish-table-payment .dish-table-method-icon,
+.pocket-dish .dish-table-pay-sheet .dish-table-method-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e4e7ea;
+  color: var(--dish-text);
+}
+.pocket-dish .dish-table-payment .dish-table-method-icon.method-none {
+  box-shadow: none;
+  color: var(--dish-muted, #737d87);
+}
+.pocket-dish .dish-table-payment .dish-table-method-icon.method-card,
+.pocket-dish .dish-table-pay-sheet .dish-table-method-icon.method-card {
+  background: linear-gradient(160deg, #6cb6e4, #3a8fcb);
+  box-shadow: none;
+  color: #fff;
+}
+.pocket-dish .dish-table-payment .dish-table-method-icon.method-cash,
+.pocket-dish .dish-table-pay-sheet .dish-table-method-icon.method-cash {
+  background: linear-gradient(160deg, #79d09d, #46ad70);
+  box-shadow: none;
+  color: #fff;
+}
+.pocket-dish .dish-table-method-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pocket-dish .dish-table-method-copy strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.pocket-dish .dish-table-method-copy small {
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+}
+.pocket-dish .dish-table-method-copy > span {
+  color: var(--dish-secondary);
+  font-size: 16px;
+  font-weight: 500;
+}
+.pocket-dish .dish-table-bill-pay .dish-table-methods .dish-table-bill-note {
+  margin: 0;
+  color: var(--dish-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Payment sheet: bottom sheet on phones, docked to the bill panel on desktop. */
+.pocket-dish .dish-table-pay-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: 0;
+  padding: 10px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  color: var(--dish-text);
+  animation: dish-sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pocket-dish .dish-table-pay-sheet::backdrop {
+  background: rgba(23, 33, 43, 0.4);
+}
+@media (min-width: 761px) {
+  .pocket-dish .dish-table-pay-sheet {
+    inset: auto 12px 12px auto;
+    width: min(520px, calc(100% - 24px));
+    padding: 10px 24px 24px;
+    border-radius: 28px;
+    box-shadow: 0 -12px 40px rgba(32, 40, 49, 0.18);
+  }
+  .pocket-dish .dish-table-pay-sheet::backdrop {
+    background: transparent;
+  }
+  /* Only the bill panel dims under the sheet; the table home behind it is dimmed already. */
+  .pocket-dish .dish-table-bill:has(.dish-table-pay-sheet[open])::after {
+    content: "";
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: min(520px, calc(100% - 24px));
+    border-radius: 28px;
+    background: rgba(23, 33, 43, 0.4);
+  }
+}
+.pocket-dish .dish-table-pay-sheet-body {
+  display: flex;
+  flex-direction: column;
+}
+.pocket-dish .dish-table-pay-sheet-grab {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin: 0 0 12px;
+  border-radius: 999px;
+  background: #dfe3e7;
+}
+.pocket-dish .dish-table-pay-sheet header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 20px;
+}
+.pocket-dish .dish-table-pay-sheet h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.pocket-dish .dish-table-pay-sheet header button {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: #f0f1f5;
+  color: var(--dish-text);
+  cursor: pointer;
+}
+.pocket-dish .dish-table-pay-sheet .dish-table-methods-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.pocket-dish .dish-table-sheet-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pocket-dish .dish-table-pay-sheet .dish-table-methods-list label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--dish-card);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.pocket-dish .dish-table-pay-sheet .dish-table-methods-list label.selected {
+  border-color: var(--dish-cta);
+  background: #e8f3fa;
+}
+.pocket-dish .dish-table-pay-sheet .dish-table-methods-list label:has(input:focus-visible) {
+  outline: 2px solid var(--dish-cta);
+  outline-offset: 2px;
+}
+.pocket-dish .dish-table-pay-sheet input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pocket-dish .dish-table-pay-sheet .dish-table-method-radio {
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid #cfd5da;
+  border-radius: 50%;
+  background: #fff;
+  transition: border 0.2s;
+}
+.pocket-dish .dish-table-pay-sheet label.selected .dish-table-method-radio {
+  border: 7px solid var(--dish-cta);
+}
+.pocket-dish .dish-table-pay-secure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 18px 4px 0;
+  color: var(--dish-muted, #737d87);
+  font-size: 13px;
+}
+
+/* Staff called / bill handed over: centred card with the amount to pay. */
+.pocket-dish .dish-table-called {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  /* 20px under the total, as in the prototype (the bill grid already has a 28px gap). */
+  margin-top: -8px;
+  padding: 28px 20px 22px;
+  border-radius: 20px;
+  background: var(--dish-card);
+  text-align: center;
+}
+.pocket-dish .dish-table-called-icon {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 10px;
+  display: grid;
+  place-items: center;
+}
+.pocket-dish .dish-table-called-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--dish-cta);
+  animation: dish-track-pulse 1.8s ease-out infinite;
+}
+.pocket-dish .dish-table-called-disc {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--dish-cta);
+  color: #fff;
+}
+.pocket-dish .dish-table-called strong {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pocket-dish .dish-table-called p {
+  max-width: 300px;
+  margin: 0;
+  color: var(--dish-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pocket-dish .dish-table-called-amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--dish-secondary);
+  font-size: 14px;
+}
+.pocket-dish .dish-table-called-amount b {
+  color: var(--dish-text);
+  font-size: 15px;
+}
+
+/* Order history for guests who are not signed in. */
+.pocket-dish .venue-history-locked {
+  display: grid;
+  justify-items: center;
+  padding: 14vh 16px 0;
+  text-align: center;
+}
+.pocket-dish .venue-history-locked > span {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #e3f1f9;
+  color: var(--dish-cta);
+}
+.pocket-dish .venue-history-locked h3 {
+  margin: 20px 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pocket-dish .venue-history-locked p {
+  max-width: 300px;
+  margin: 0 0 24px;
+  color: var(--dish-muted, #737d87);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pocket-dish .venue-history-locked button {
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dish-cta);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.pocket-dish .venue-history-locked button:hover {
+  background: var(--dish-cta-hover, #066ea4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pocket-dish .dish-table-called-ring,
+  .pocket-dish .dish-table-bill,
+  .pocket-dish .dish-table-pay-sheet {
+    animation: none !important;
+  }
+}
+
+/* Order sent confirmation (cart after sending): centered hero, chips, items card, actions. */
+.pocket-dish .venue-table-order-result.sent {
+  gap: 0;
+  margin: 0;
+}
+.pocket-dish .venue-table-sent-hero {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 24px 0 28px;
+  text-align: center;
+}
+.pocket-dish .venue-table-sent-hero .venue-table-sent-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 20px;
+  background: #387a5c;
+}
+.pocket-dish .venue-table-sent-hero.cancelled .venue-table-sent-icon {
+  background: var(--dish-secondary);
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-sent-hero h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.pocket-dish .venue-table-sent-hero p {
+  max-width: 290px;
+  margin: 8px 0 0;
+  color: var(--dish-secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pocket-dish .venue-table-sent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+.pocket-dish .venue-table-sent-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--dish-card);
+  color: var(--dish-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pocket-dish .venue-table-sent-chips span:first-child {
+  color: var(--dish-text, #1f2328);
+  font-variant-numeric: tabular-nums;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-sent-card {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--dish-card);
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-sent-card ul {
+  margin: 0;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-sent-card li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-sent-card li small {
+  color: #a0a8b0;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-sent-card .venue-table-receipt-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.pocket-dish
+  .venue-table-order-result.sent
+  .venue-table-sent-card
+  .venue-table-receipt-total
+  strong {
+  font-size: 20px;
+}
+.pocket-dish .venue-table-order-result.sent .venue-table-order-result-notes {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--dish-card);
+}
+.pocket-dish .venue-table-sent-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+.pocket-dish .venue-table-order-panel .venue-table-sent-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  /* The panel forces control-radius buttons with !important; the design wants pills. */
+  border-radius: 999px !important;
+  font-size: 16px;
+  font-weight: 700;
+}
+.pocket-dish .venue-table-order-panel .venue-table-sent-actions .button.secondary {
+  background: var(--dish-card);
+  color: var(--dish-text, #1f2328);
 }

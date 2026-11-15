@@ -18,11 +18,15 @@ export default function AuthPage({
   mode,
   product = "vendor",
   returnTo,
+  embedded = false,
 }: {
   mode: AuthMode;
   product?: PocketProduct;
   returnTo?: string;
+  embedded?: boolean;
 }) {
+  const Container = embedded ? "div" : "main";
+  const Heading = embedded ? "h2" : "h1";
   const router = useRouter();
   const { locale, t } = useI18n();
   const errorMessage = useLocalizedError();
@@ -39,6 +43,11 @@ export default function AuthPage({
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const isDish = product === "dish";
+  // Dish keeps the main button quiet until every required field is filled in.
+  const [ready, setReady] = useState(false);
+  const [password, setPassword] = useState("");
+  const strength = passwordStrength(password);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,7 +79,9 @@ export default function AuthPage({
   };
 
   return (
-    <main className={`auth-screen ${product === "vendor" ? "vendor-auth" : ""}`}>
+    <Container
+      className={`auth-screen ${product === "vendor" ? "vendor-auth" : ""} ${isDish ? "dish-auth" : ""}`}
+    >
       <section className="auth-screen-content">
         <Link
           className="auth-brand"
@@ -84,27 +95,38 @@ export default function AuthPage({
         </Link>
         {/* Vendor shows the brand once, so the heading is short and has no tagline. */}
         <header className="auth-heading">
-          <h1>
+          <Heading>
             {product === "vendor"
               ? isLogin
                 ? productName
                 : t("Регистрация")
               : isLogin
-                ? t("Войти в {product}", { product: productName })
+                ? isDish
+                  ? "Pocket"
+                  : t("Войти в {product}", { product: productName })
                 : t("Создать аккаунт")}
-          </h1>
+          </Heading>
           <p>
             {product === "vendor"
               ? isLogin
                 ? t("Войдите по e-mail и паролю.")
                 : t("Создайте аккаунт для управления заведением.")
-              : isLogin
-                ? t("Бронируйте столики и оформляйте предзаказ.")
-                : t("Аккаунт для бронирований и предзаказов в заведениях.")}
+              : isDish
+                ? isLogin
+                  ? t("Войдите, чтобы бронировать столики, делать предзаказ и видеть историю.")
+                  : t("Бронируйте столики и храните брони и заказы в одном месте.")
+                : isLogin
+                  ? t("Бронируйте столики и оформляйте предзаказ.")
+                  : t("Аккаунт для бронирований и предзаказов в заведениях.")}
           </p>
         </header>
 
-        <form className="auth-form" onSubmit={submit}>
+        <form
+          className="auth-form"
+          onSubmit={submit}
+          onInput={(event) => setReady(event.currentTarget.checkValidity())}
+          onChange={(event) => setReady(event.currentTarget.checkValidity())}
+        >
           {!isLogin && (
             <div className="auth-name-grid">
               <label className="auth-field">
@@ -150,6 +172,7 @@ export default function AuthPage({
                 minLength={isLogin ? 1 : 12}
                 maxLength={128}
                 required
+                onChange={(event) => setPassword(event.target.value)}
               />
               <button
                 type="button"
@@ -160,6 +183,14 @@ export default function AuthPage({
               </button>
             </span>
           </label>
+          {isDish && !isLogin && (
+            <div className={`auth-password-strength level-${strength}`} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <small>{t("Минимум 12 символов")}</small>
+            </div>
+          )}
 
           {!isLogin && (
             <>
@@ -189,7 +220,7 @@ export default function AuthPage({
 
           {isLogin ? (
             <div className="auth-options">
-              {product !== "vendor" && (
+              {product !== "vendor" && !isDish && (
                 <label>
                   <input type="checkbox" name="remember" />
                   {t("Запомнить меня")}
@@ -208,7 +239,11 @@ export default function AuthPage({
               {t(error)}
             </p>
           )}
-          <button className="auth-submit" type="submit" disabled={submitting}>
+          <button
+            className={`auth-submit ${isDish && !ready ? "not-ready" : ""}`}
+            type="submit"
+            disabled={submitting}
+          >
             {submitting
               ? isLogin
                 ? t("Входим...")
@@ -221,13 +256,22 @@ export default function AuthPage({
 
         <p className="auth-switch">
           <span className="auth-switch-text">
-            {isLogin ? t("Нет аккаунта?") : t("Уже есть аккаунт?")}
+            {isLogin ? t(isDish ? "Впервые в Pocket?" : "Нет аккаунта?") : t("Уже есть аккаунт?")}
           </span>{" "}
           <Link href={authPath(isLogin ? "register" : "login")}>
-            {isLogin ? t("Зарегистрироваться") : t("Войти")}
+            {isLogin ? t(isDish ? "Создать аккаунт" : "Зарегистрироваться") : t("Войти")}
           </Link>
         </p>
       </section>
-    </main>
+    </Container>
   );
+}
+
+// 0–3 bars for the sign-up hint: long enough, then mixed characters, then long and varied.
+function passwordStrength(value: string) {
+  if (value.length < 12) return 0;
+  const kinds = [/[a-zа-я]/, /[A-ZА-Я]/, /\d/, /[^\p{L}\d]/u].filter((pattern) =>
+    pattern.test(value),
+  ).length;
+  return kinds >= 3 && value.length >= 16 ? 3 : kinds >= 2 ? 2 : 1;
 }

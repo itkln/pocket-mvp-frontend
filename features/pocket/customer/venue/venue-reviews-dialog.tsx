@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Star, X } from "lucide-react";
+import { CornerDownRight, Star, X } from "lucide-react";
 import type { PublicVenue } from "../../../../lib/public-catalog-api";
 import { useI18n } from "../../i18n";
 import type { ReviewsState } from "./use-public-venue";
@@ -48,55 +48,103 @@ export function VenueReviewsDialog({
             <X size={21} />
           </button>
         </header>
-        <div className="venue-reviews-score">
-          <strong>{venue.review_count > 0 ? venue.rating.toFixed(1) : "—"}</strong>
-          <span>{t("Оценок: {count}", { count: venue.review_count })}</span>
-        </div>
-        <div className="venue-reviews-list">
-          <h3>{t("Отзывы")}</h3>
-          {reviews.loading ? (
-            <p role="status">{t("Загружаем отзывы...")}</p>
-          ) : reviews.error ? (
-            <div role="alert">
-              <p>{t("Не удалось загрузить отзывы")}</p>
-              <button type="button" onClick={onRetry}>
-                {t("Повторить")}
-              </button>
+        <div className="venue-reviews-body">
+          <div className="venue-reviews-summary">
+            <div className="venue-reviews-score">
+              <strong>{venue.review_count > 0 ? venue.rating.toFixed(1) : "—"}</strong>
+              <Stars rating={Math.round(venue.rating)} size={14} />
+              <span>{t("Оценок: {count}", { count: venue.review_count })}</span>
             </div>
-          ) : reviews.items.length ? (
-            reviews.items.map((review) => (
-              <article key={review.id}>
-                <div className="venue-review-meta">
-                  <strong>{t("Гость")}</strong>
-                  <span aria-label={t("Оценка: {rating} из 5", { rating: review.rating })}>
-                    {Array.from({ length: 5 }, (_, index) => (
-                      <Star
-                        key={index}
-                        size={16}
-                        fill={index < review.rating ? "currentColor" : "none"}
-                      />
-                    ))}
+            {/* Distribution of the reviews loaded so far (the API returns no histogram). */}
+            <ol className="venue-reviews-bars" aria-hidden="true">
+              {[5, 4, 3, 2, 1].map((stars) => {
+                const count = reviews.items.filter((review) => review.rating === stars).length;
+                const share = reviews.items.length ? (count / reviews.items.length) * 100 : 0;
+                return (
+                  <li key={stars}>
+                    <span>{stars}</span>
+                    <span className="venue-reviews-bar">
+                      <span style={{ width: `${share}%` }} />
+                    </span>
+                    <span>{count}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <div className="venue-reviews-list">
+            <h3>
+              {t("Отзывы")} <span>{reviews.items.length || ""}</span>
+            </h3>
+            {reviews.loading ? (
+              <p role="status">{t("Загружаем отзывы...")}</p>
+            ) : reviews.error ? (
+              <div role="alert">
+                <p>{t("Не удалось загрузить отзывы")}</p>
+                <button type="button" onClick={onRetry}>
+                  {t("Повторить")}
+                </button>
+              </div>
+            ) : reviews.items.length ? (
+              reviews.items.map((review) => (
+                <article key={review.id}>
+                  <span className="venue-review-avatar" aria-hidden="true">
+                    {t("Гость").slice(0, 1)}
                   </span>
-                </div>
-                <small>
-                  {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-                    new Date(review.created_at),
-                  )}
-                </small>
-                {review.body && <p>{review.body}</p>}
-                {review.owner_reply && (
-                  <div className="venue-review-reply">
-                    <strong>{t("Ответ заведения")}</strong>
-                    <p>{review.owner_reply}</p>
+                  <div className="venue-review-meta">
+                    <div>
+                      <strong>{t("Гость")}</strong>
+                      <small>
+                        {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+                          new Date(review.created_at),
+                        )}
+                      </small>
+                    </div>
+                    <Stars
+                      rating={review.rating}
+                      size={14}
+                      label={t("Оценка: {rating} из 5", { rating: review.rating })}
+                    />
                   </div>
-                )}
-              </article>
-            ))
-          ) : (
-            <p>{t("Отзывов пока нет")}</p>
-          )}
+                  {review.body && <p>{review.body}</p>}
+                  {review.owner_reply && (
+                    <div className="venue-review-reply">
+                      <CornerDownRight size={16} aria-hidden="true" />
+                      <div>
+                        <strong>{t("Ответ заведения")}</strong>
+                        <p>{review.owner_reply}</p>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              ))
+            ) : (
+              <p>{t("Отзывов пока нет")}</p>
+            )}
+          </div>
         </div>
       </section>
     </div>
+  );
+}
+
+function Stars({ rating, size, label }: { rating: number; size: number; label?: string }) {
+  return (
+    <span
+      className="venue-review-stars"
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      {Array.from({ length: 5 }, (_, index) => (
+        <Star
+          key={index}
+          size={size}
+          className={index < rating ? "on" : ""}
+          fill="currentColor"
+          strokeWidth={0}
+        />
+      ))}
+    </span>
   );
 }

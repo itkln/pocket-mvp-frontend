@@ -5,6 +5,7 @@ import type { CreatedReservation } from "../../../lib/public-catalog-api";
 import { localeTags, useI18n } from "../i18n";
 import { TipBreakdown } from "./tip-picker";
 import { VenueLogo } from "../venue-logo";
+import { guestsLabel } from "./booking/booking-dates";
 
 type Props = {
   venueID: string;
@@ -15,7 +16,7 @@ type Props = {
   guestName?: string;
   guestPhone?: string;
   headingID: string;
-  items?: { id: string; name: string; quantity: number }[];
+  items?: { id: string; name: string; quantity: number; total?: string }[];
   onClose?: () => void;
   onViewReservations?: () => void;
 };
@@ -70,7 +71,7 @@ export function BookingConfirmation({
         </p>
         <p className="booking-confirmation-time">
           <Clock3 size={18} aria-hidden="true" /> {time} ·{" "}
-          {t("Гостей: {count}", { count: reservation.guest_count })}
+          {guestsLabel(t, reservation.guest_count, locale)}
         </p>
         {(guestName?.trim() || guestPhone?.trim()) && (
           <p className="booking-confirmation-guest">
@@ -88,9 +89,12 @@ export function BookingConfirmation({
       {reservation.preorder_total_minor > 0 && (
         <div className="booking-confirmation-preorder">
           <h3>{t("Предзаказ")}</h3>
-          {items.map(({ id, name, quantity }) => (
-            <p key={id}>
-              {name} × {quantity}
+          {items.map(({ id, name, quantity, total: lineTotal }) => (
+            <p key={id} className="booking-confirmation-line">
+              <span>
+                {name} × {quantity}
+              </span>
+              {lineTotal && <span>{lineTotal}</span>}
             </p>
           ))}
           <TipBreakdown
@@ -101,8 +105,10 @@ export function BookingConfirmation({
             tip={reservation.preorder_tip_minor ?? 0}
             currency={reservation.currency}
           />
-          <strong>{total}</strong>
-          <p className="booking-confirmation-payment">{t("Оплата в заведении")}</p>
+          <p className="booking-confirmation-payment">
+            <span>{t("Оплата в заведении")}</span>
+            <strong>{total}</strong>
+          </p>
         </div>
       )}
       {(onClose || onViewReservations) && (

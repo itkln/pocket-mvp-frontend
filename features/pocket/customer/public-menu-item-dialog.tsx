@@ -81,15 +81,19 @@ export function PublicMenuItemDialog({
             }
           >
             {!item.image_url && <Utensils size={50} aria-hidden="true" />}
+            <button
+              type="button"
+              autoFocus
+              className="venue-preorder-product-close"
+              aria-label={t("Закрыть")}
+              onClick={onClose}
+            >
+              <X size={20} />
+            </button>
           </div>
           <div className="venue-preorder-product-info">
             <div className="venue-preorder-product-heading">
               <h2>{item.name}</h2>
-              {item.portion_weight_g != null && (
-                <span>
-                  {number.format(item.portion_weight_g)} {t("г")}
-                </span>
-              )}
               <strong>
                 {new Intl.NumberFormat(localeTags[locale], {
                   style: "currency",
@@ -97,6 +101,11 @@ export function PublicMenuItemDialog({
                 }).format(item.price_minor / 100)}
               </strong>
             </div>
+            {item.portion_weight_g != null && (
+              <span className="venue-preorder-product-weight">
+                {number.format(item.portion_weight_g)} {t("г")}
+              </span>
+            )}
             {item.description && <p>{item.description}</p>}
             {nutrients.some(({ value }) => value != null) && (
               <section className="venue-product-nutrition" aria-label={t("Пищевая ценность")}>
@@ -136,15 +145,6 @@ export function PublicMenuItemDialog({
       >
         <span />
       </div>
-      <button
-        type="button"
-        autoFocus
-        className="venue-preorder-product-close"
-        aria-label={t("Закрыть")}
-        onClick={onClose}
-      >
-        <X size={25} />
-      </button>
       {onAddToPreorder && (
         <footer className="venue-preorder-product-footer">
           <div className="venue-preorder-product-action">

@@ -73,6 +73,53 @@ beforeEach(() => {
 });
 
 describe("BookingPicker", () => {
+  it("asks for contacts before wishes and explains what is missing", async () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <BookingPicker venueID="venue-a" menu={menu} preorderEnabled />
+      </I18nProvider>,
+    );
+    expect(await screen.findByText("Выберите время, чтобы продолжить")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Пожелания к брони" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "18:00" }));
+    const contacts = screen.getByRole("heading", { name: "Контакты" });
+    const wishes = screen.getByRole("heading", { name: "Пожелания к брони" });
+    expect(
+      contacts.compareDocumentPosition(wishes) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText("Введите имя и телефон")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
+    fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
+    expect(screen.queryByText("Введите имя и телефон")).not.toBeInTheDocument();
+  });
+
+  it("keeps the visit and step in one header while choosing dishes, then reviews them", async () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <BookingPicker venueID="venue-a" venueName="Demo Bistro" menu={menu} preorderEnabled />
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
+    fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
+    fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
+    expect(screen.getByRole("heading", { name: "Предзаказ блюд" }).parentElement).toHaveTextContent(
+      "2 гостя",
+    );
+    expect(screen.getByText("2 из 3")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Закрыть" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Добавить Паста" }));
+    fireEvent.click(screen.getByRole("button", { name: "Добавить Паста" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Продолжить\s*\d/ }));
+    expect(screen.getByText("2 блюда")).toBeInTheDocument();
+    expect(screen.getByText("× 2")).toBeInTheDocument();
+    expect(screen.getByText("Анна Гость")).toBeInTheDocument();
+    expect(screen.getByText("+421900123456")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Оплата" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Изменить контакты" }));
+    expect(screen.getByLabelText("Имя")).toHaveValue("Анна Гость");
+  });
+
   it("confirms a preorder without offering tips", async () => {
     vi.mocked(createPublicReservation).mockResolvedValue({
       id: "reservation-food",
@@ -92,13 +139,13 @@ describe("BookingPicker", () => {
     fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     fireEvent.click(screen.getByRole("button", { name: "Добавить Паста" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Продолжить к оплате/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Продолжить\s*\d/ }));
     expect(screen.queryByRole("group", { name: "Чаевые" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Другая сумма" })).not.toBeInTheDocument();
     expect(screen.getByText("Итого к оплате").parentElement).toHaveTextContent("12,00");
-    fireEvent.click(screen.getByRole("button", { name: "Забронировать" }));
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить бронь" }));
     await screen.findByText("Номер брони: FOOD123");
     expect(createPublicReservation).toHaveBeenCalledWith(
       "venue-a",
@@ -125,7 +172,7 @@ describe("BookingPicker", () => {
     fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     expect(screen.getByRole("button", { name: "Еда" })).toHaveAttribute("aria-current", "location");
     expect(screen.queryByRole("button", { name: "Напитки" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Добавить Чай" })).not.toBeInTheDocument();
@@ -133,7 +180,7 @@ describe("BookingPicker", () => {
       screen.queryByRole("button", { name: "Подробнее о блюде: Чай" }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Добавить Паста" }));
-    expect(screen.getByRole("button", { name: /^Продолжить к оплате/ })).toHaveTextContent("12,00");
+    expect(screen.getByRole("button", { name: /^Продолжить\s*\d/ })).toHaveTextContent("12,00");
   });
 
   it("requires removal when the venue disables a selected category and still permits an ordinary booking", async () => {
@@ -156,13 +203,13 @@ describe("BookingPicker", () => {
     fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     fireEvent.click(screen.getByRole("button", { name: "Добавить Паста" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Продолжить к оплате/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Забронировать" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Продолжить\s*\d/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить бронь" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("больше недоступно");
     expect(screen.queryByRole("button", { name: "Еда" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Продолжить к оплате/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Продолжить\s*\d/ })).toBeDisabled();
     expect(createPublicReservation).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Убрать" }));
     fireEvent.click(screen.getByRole("button", { name: "Забронировать без предзаказа" }));
@@ -184,7 +231,7 @@ describe("BookingPicker", () => {
     fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     const detailsButton = screen.getByRole("button", { name: "Подробнее о блюде: Паста" });
     fireEvent.click(detailsButton);
     const dialog = screen.getByRole("dialog", { name: "Паста" });
@@ -194,7 +241,7 @@ describe("BookingPicker", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: /^Добавить/ }));
     expect(screen.queryByRole("dialog", { name: "Паста" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Паста: 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Продолжить к оплате/ })).toHaveTextContent("24,00");
+    expect(screen.getByRole("button", { name: /^Продолжить\s*\d/ })).toHaveTextContent("24,00");
     expect(createPublicReservation).not.toHaveBeenCalled();
   });
 
@@ -212,7 +259,7 @@ describe("BookingPicker", () => {
         <BookingPicker venueID="venue-a" />
       </I18nProvider>,
     );
-    expect(await screen.findByText("9. októbra")).toBeInTheDocument();
+    expect(await screen.findByText(/9\. októbra/)).toBeInTheDocument();
   });
 
   it("separates day and evening slots at 18:00", async () => {
@@ -272,7 +319,7 @@ describe("BookingPicker", () => {
         <BookingPicker venueID="venue-a" />
       </I18nProvider>,
     );
-    expect(screen.getByRole("heading", { name: "Бронирование" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Забронировать стол" })).toBeInTheDocument();
     expect(
       screen.queryByRole("textbox", { name: "Комментарий к ресторану" }),
     ).not.toBeInTheDocument();
@@ -340,7 +387,7 @@ describe("BookingPicker", () => {
       target: { value: "У окна" },
     });
     expect(screen.queryByRole("button", { name: "Добавить Паста" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     expect(screen.getByRole("img", { name: "Паста" }).parentElement).toHaveStyle({
       backgroundImage: 'url("/pasta.jpg")',
     });
@@ -350,11 +397,11 @@ describe("BookingPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Назад" }));
     expect(screen.getByLabelText("Имя")).toHaveValue("Анна Гость");
     expect(screen.getByRole("textbox", { name: "Комментарий к ресторану" })).toHaveValue("У окна");
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Продолжить к оплате/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Продолжить\s*\d/ }));
     expect(createPublicReservation).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Подтверждение брони" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Забронировать" }));
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить бронь" }));
     await waitFor(() =>
       expect(createPublicReservation).toHaveBeenCalledWith(
         "venue-a",
@@ -389,10 +436,10 @@ describe("BookingPicker", () => {
       </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
-    expect(screen.getByRole("button", { name: "Продолжить" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Продолжить к предзаказу" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     expect(createPublicReservation).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Забронировать без предзаказа" }));
     await waitFor(() =>
@@ -439,7 +486,7 @@ describe("BookingPicker", () => {
     fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     const container = document.querySelector(".venue-booking-scroll")!;
     Object.defineProperty(container, "scrollTo", { value: scrollTo });
     const desserts = screen.getByRole("button", { name: "Десерты" });
@@ -469,7 +516,7 @@ describe("BookingPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Добавить Чизкейк" }));
     expect(screen.getByLabelText("Паста: 1")).toBeInTheDocument();
     expect(screen.getByLabelText("Чизкейк: 1")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Продолжить к оплате/ })).toHaveTextContent("19,00");
+    expect(screen.getByRole("button", { name: /^Продолжить\s*\d/ })).toHaveTextContent("19,00");
     fireEvent.click(screen.getByRole("button", { name: "Убрать Паста" }));
     expect(screen.queryByLabelText("Паста: 1")).not.toBeInTheDocument();
   });
@@ -496,12 +543,12 @@ describe("BookingPicker", () => {
     fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна Гость" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+421900123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить к предзаказу" }));
     fireEvent.click(screen.getByRole("button", { name: "Добавить Паста" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Продолжить к оплате/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Продолжить\s*\d/ }));
     expect(createPublicReservation).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Подтверждение брони" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Забронировать" }));
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить бронь" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Цена изменилась");
     expect(createPublicReservation).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Подтвердить новую сумму" }));

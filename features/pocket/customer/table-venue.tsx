@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, History, X } from "lucide-react";
+import { ArrowLeft, History, RotateCcw, X } from "lucide-react";
 import { APIError } from "../../../lib/api-client";
 import { createReservationKey } from "../../../lib/reservation-key";
 import {
@@ -31,7 +31,7 @@ import { TableCart } from "./table/table-cart";
 import { TableHistoryList } from "./table/table-history-list";
 import { RepeatReview } from "./table/repeat-review";
 
-import { tipAmount, tipSelection, type TipDraft } from "../../../lib/gratuity";
+import { tipAmount, tipSelection } from "../../../lib/gratuity";
 
 const mobileQuery = "(max-width: 760px)";
 const subscribeMobile = (onChange: () => void) => {
@@ -67,6 +67,7 @@ export function TableVenueScreen({
   const [menuRevision, setMenuRevision] = useState(0);
   const [draft, setDraft] = useState(() => loadDraft(token));
   const [order, setOrder] = useState<TableOrder | null>(null);
+  const [venue, setVenue] = useState<PublicVenue | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyOrderID, setHistoryOrderID] = useState<string | null>(null);
   const [repeatPlan, setRepeatPlan] = useState<RepeatPlan | null>(null);
@@ -227,15 +228,10 @@ export function TableVenueScreen({
         0,
       )
     : selected.reduce((sum, item) => sum + item.price_minor * draft.quantities[item.id], 0);
-  const selectedTip = tipSelection(draft.tip);
+  // Tips are chosen on the final table bill, so table orders go out without one.
+  const selectedTip = tipSelection({ mode: "none" });
   const tip = tipAmount(subtotal, selectedTip);
   const total = subtotal + (tip ?? 0);
-  const changeTip = (value: TipDraft) => {
-    if (sending.current || submission.current) return;
-    submission.current = undefined;
-    setDraft((current) => ({ ...current, tip: value, submission: undefined }));
-    setError("");
-  };
   useEffect(() => {
     if (cartOpen && order?.id && count === 0) receiptTitleRef.current?.focus();
   }, [cartOpen, order?.id, count]);
@@ -431,10 +427,11 @@ export function TableVenueScreen({
         {t("Открываем меню вашего стола...")}
       </div>
     );
+  // Desktop only: on phones the order history opens from the table home screen.
   const historyButton = (
     <button
       type="button"
-      className={mobile ? "venue-table-history-trigger" : "venue-table-history-inline"}
+      className="venue-table-history-inline"
       aria-label={t("История заказов в заведении")}
       aria-haspopup="dialog"
       onClick={() => {
@@ -444,8 +441,8 @@ export function TableVenueScreen({
         setHistoryOpen(true);
       }}
     >
-      <History size={mobile ? 25 : 18} aria-hidden="true" />
-      {!mobile && <span>{t("История")}</span>}
+      <History size={18} aria-hidden="true" />
+      <span>{t("История")}</span>
     </button>
   );
   const cart = (
@@ -457,7 +454,6 @@ export function TableVenueScreen({
       selected={selected}
       unavailable={unavailable}
       count={count}
-      subtotal={subtotal}
       tip={tip}
       total={total}
       error={error}
@@ -474,8 +470,19 @@ export function TableVenueScreen({
         submission.current = undefined;
         setDraft((current) => ({ ...current, notes, submission: undefined }));
       }}
-      onTipChange={changeTip}
       onSend={send}
+      onTrack={
+        order
+          ? () => {
+              rememberOrder(order);
+              setCartOpen(false);
+              setRepeatPlan(null);
+              setRepeatError("");
+              setHistoryOrderID(order.id);
+              setHistoryOpen(true);
+            }
+          : undefined
+      }
     />
   );
   return (
@@ -487,7 +494,10 @@ export function TableVenueScreen({
         saved={false}
         onBack={onBack}
         onMenuLoaded={setMenu}
-        onVenueLoaded={onVenueLoaded}
+        onVenueLoaded={(loaded) => {
+          setVenue(loaded);
+          onVenueLoaded?.(loaded);
+        }}
         onOpenSettings={onOpenSettings}
         desktopMenuQuery={desktopMenuQuery}
         menuRevision={menuRevision}
@@ -508,7 +518,6 @@ export function TableVenueScreen({
           ),
         }}
       />
-      {mobile && historyButton}
       {historyOpen && (
         <dialog
           ref={historyDialogRef}
@@ -530,9 +539,7 @@ export function TableVenueScreen({
               closeHistory();
           }}
         >
-          <div
-            className={`venue-table-order-panel ${historyOrderID && !repeatPlan ? "receipt-view" : ""}`}
-          >
+          <div className="venue-table-order-panel">
             <header>
               {(historyOrderID || repeatPlan) && (
                 <button
@@ -548,7 +555,15 @@ export function TableVenueScreen({
               )}
               <div>
                 <h2 ref={historyHeadingRef} tabIndex={-1}>
-                  {t(repeatPlan ? "Повторить заказ" : "История заказов")}
+                  {repeatPlan
+                    ? t("Повторить заказ")
+                    : historyOrderID
+                      ? t("Заказ №{number}", {
+                          number:
+                            historyOrders.find((entry) => entry.id === historyOrderID)?.number ??
+                            "",
+                        })
+                      : t("История заказов")}
                 </h2>
               </div>
               <button type="button" aria-label={t("Закрыть")} onClick={closeHistory}>
@@ -567,7 +582,32 @@ export function TableVenueScreen({
               ) : historyOrderID ? (
                 historyOrders
                   .filter((entry) => entry.id === historyOrderID)
-                  .map((entry) => <TableOrderReceipt key={entry.id} order={entry} />)
+                  .map((entry) => (
+                    <TableOrderReceipt
+                      key={entry.id}
+                      order={entry}
+                      variant="details"
+                      action={
+                        <button
+                          type="button"
+                          className="button primary"
+                          disabled={draftLocked || repeatLoading || !table.ordering_enabled}
+                          aria-busy={repeatLoading}
+                          onClick={() => void prepareRepeat(entry)}
+                        >
+                          {!repeatLoading && <RotateCcw size={18} aria-hidden="true" />}
+                          {t(repeatLoading ? "Проверяем меню..." : "Повторить заказ")}
+                        </button>
+                      }
+                      venue={
+                        venue
+                          ? { name: venue.name, address: venue.address, logoURL: venue.logo_url }
+                          : table.venue_name
+                            ? { name: table.venue_name }
+                            : undefined
+                      }
+                    />
+                  ))
               ) : (
                 <TableHistoryList
                   orders={historyOrders}
@@ -587,82 +627,56 @@ export function TableVenueScreen({
                 </p>
               )}
             </div>
-            {(repeatPlan || historyOrderID) && (
+            {repeatPlan && (
               <footer className="venue-table-repeat-footer">
-                {repeatPlan ? (
-                  <>
-                    <div className="venue-table-checkout-total">
-                      <span>{t("Итого")}</span>
-                      <strong>
-                        {money(
-                          repeatPlan.lines.reduce(
-                            (sum, line) => sum + line.price * line.quantity,
-                            0,
-                          ),
-                          repeatPlan.currency,
-                        )}
-                      </strong>
-                    </div>
-                    <button
-                      type="button"
-                      className="button primary"
-                      aria-label={t(count > 0 ? "Объединить с корзиной" : "В корзину")}
-                      disabled={
-                        !repeatPlan.lines.length ||
-                        (count > 0 &&
-                          Object.keys(repeatedQuantities(repeatPlan, draft.quantities, true))
-                            .length > 100)
-                      }
-                      onClick={() => applyRepeat(count > 0)}
-                    >
-                      {t(count > 0 ? "Объединить с корзиной" : "В корзину")}
-                      {count === 0 && (
-                        <>
-                          {" "}
-                          ·{" "}
-                          {money(
-                            repeatPlan.lines.reduce(
-                              (sum, line) => sum + line.price * line.quantity,
-                              0,
-                            ),
-                            repeatPlan.currency,
-                          )}
-                        </>
-                      )}
-                    </button>
-                    {count > 0 && (
-                      <button
-                        type="button"
-                        className="button secondary"
-                        disabled={!repeatPlan.lines.length}
-                        onClick={() => applyRepeat(false)}
-                      >
-                        {t("Заменить корзину")} ·{" "}
-                        {money(
-                          repeatPlan.lines.reduce(
-                            (sum, line) => sum + line.price * line.quantity,
-                            0,
-                          ),
-                          repeatPlan.currency,
-                        )}
-                      </button>
+                <div className="venue-table-checkout-total">
+                  <span>{t("Итого")}</span>
+                  <strong>
+                    {money(
+                      repeatPlan.lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
+                      repeatPlan.currency,
                     )}
-                    <small>{t("Отправка заказа — на следующем шаге")}</small>
-                  </>
-                ) : (
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  className="button primary"
+                  aria-label={t(count > 0 ? "Объединить с корзиной" : "В корзину")}
+                  disabled={
+                    !repeatPlan.lines.length ||
+                    (count > 0 &&
+                      Object.keys(repeatedQuantities(repeatPlan, draft.quantities, true)).length >
+                        100)
+                  }
+                  onClick={() => applyRepeat(count > 0)}
+                >
+                  {t(count > 0 ? "Объединить с корзиной" : "В корзину")}
+                  {count === 0 && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {money(
+                        repeatPlan.lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
+                        repeatPlan.currency,
+                      )}
+                    </>
+                  )}
+                </button>
+                {count > 0 && (
                   <button
                     type="button"
-                    className="button primary"
-                    disabled={draftLocked || repeatLoading || !table.ordering_enabled}
-                    aria-busy={repeatLoading}
-                    onClick={async () => {
-                      const entry = historyOrders.find((item) => item.id === historyOrderID);
-                      if (entry) await prepareRepeat(entry);
-                    }}
+                    className="button secondary"
+                    disabled={!repeatPlan.lines.length}
+                    onClick={() => applyRepeat(false)}
                   >
-                    {t(repeatLoading ? "Проверяем меню..." : "Повторить заказ")}
+                    {t("Заменить корзину")} ·{" "}
+                    {money(
+                      repeatPlan.lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
+                      repeatPlan.currency,
+                    )}
                   </button>
                 )}
+                <small>{t("Отправка заказа — на следующем шаге")}</small>
               </footer>
             )}
           </div>

@@ -29,6 +29,7 @@ export default function PasswordRecoveryPage({
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [ready, setReady] = useState(false);
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState(
     mode === "reset" && !token ? "Ссылка недействительна или устарела" : "",
@@ -76,7 +77,9 @@ export default function PasswordRecoveryPage({
       : "Придумайте новый пароль длиной от 12 до 128 символов.";
 
   return (
-    <main className={`auth-screen ${product === "vendor" ? "vendor-auth" : ""}`}>
+    <main
+      className={`auth-screen ${product === "vendor" ? "vendor-auth" : ""} ${product === "dish" ? "dish-auth" : ""}`}
+    >
       <section className="auth-screen-content">
         <Link
           className="auth-brand"
@@ -99,7 +102,12 @@ export default function PasswordRecoveryPage({
         </header>
 
         {!complete && (
-          <form className="auth-form" onSubmit={submit}>
+          <form
+            className="auth-form"
+            onSubmit={submit}
+            onInput={(event) => setReady(event.currentTarget.checkValidity())}
+            onChange={(event) => setReady(event.currentTarget.checkValidity())}
+          >
             {requestMode ? (
               <label className="auth-field">
                 <span>E-mail</span>
@@ -172,7 +180,7 @@ export default function PasswordRecoveryPage({
               </Link>
             )}
             <button
-              className="auth-submit"
+              className={`auth-submit ${product === "dish" && !ready ? "not-ready" : ""}`}
               type="submit"
               disabled={submitting || (!requestMode && !token)}
             >

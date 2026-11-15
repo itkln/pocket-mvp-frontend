@@ -45,3 +45,14 @@ export function guestsLabel(
     category === "one" ? "{count} гость" : category === "few" ? "{count} гостя" : "{count} гостей";
   return t(source, { count });
 }
+
+export function dishesLabel(
+  t: (source: string, params: { count: number }) => string,
+  count: number,
+  locale: Locale,
+) {
+  const category = new Intl.PluralRules(locale === "ua" ? "uk" : locale).select(count);
+  const source =
+    category === "one" ? "{count} блюдо" : category === "few" ? "{count} блюда" : "{count} блюд";
+  return t(source, { count });
+}

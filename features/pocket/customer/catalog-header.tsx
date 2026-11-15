@@ -9,8 +9,8 @@ import {
   Bell,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronRight,
-  Globe,
   LogIn,
   LogOut,
   Menu,
@@ -23,6 +23,7 @@ import {
 import { localeOptions, useI18n } from "../i18n";
 import { replacePathLocale } from "../locales";
 import { userInitials } from "../model";
+import { LocaleFlag } from "./locale-flag";
 import { isUpcomingReservation, listCustomerReservations } from "../../../lib/reservations-api";
 import { type AuthUser } from "../../../lib/auth-api";
 
@@ -129,22 +130,25 @@ export function DishCatalogHeader({
       label: "Личные данные",
       screen: "profile",
       icon: UserRound,
+      tone: "blue",
       accountSection: "profile" as const,
     },
-    { label: "Мои брони", screen: "reservations", icon: CalendarDays },
+    { label: "Мои брони", screen: "reservations", icon: CalendarDays, tone: "orange" },
     ...(onOrderHistory
-      ? [{ label: "История заказов", screen: "order-history", icon: Receipt }]
+      ? [{ label: "История заказов", screen: "order-history", icon: Receipt, tone: "green" }]
       : []),
     {
       label: "Уведомления",
       screen: "notifications",
       icon: Bell,
+      tone: "red",
       accountSection: "notifications" as const,
     },
     {
       label: "Безопасность",
       screen: "settings",
       icon: ShieldCheck,
+      tone: "violet",
       accountSection: "security" as const,
     },
   ];
@@ -205,10 +209,11 @@ export function DishCatalogHeader({
                 else setLanguageOpen(!languageOpen);
               }}
             >
-              <Globe size={22} aria-hidden="true" />
+              <LocaleFlag locale={locale} size={20} />
               <span className="dish-language-code" aria-hidden="true">
                 {localeOptions.find((option) => option.value === locale)?.short}
               </span>
+              <ChevronDown className="dish-language-chevron" size={16} aria-hidden="true" />
             </button>
             {languageOpen && (
               <div
@@ -225,6 +230,7 @@ export function DishCatalogHeader({
                     lang={option.value === "ua" ? "uk" : option.value}
                     onClick={() => selectLanguage(option.value)}
                   >
+                    <LocaleFlag locale={option.value} size={24} />
                     <span>{option.label}</span>
                     {locale === option.value && <Check size={18} />}
                   </button>
@@ -331,7 +337,7 @@ export function DishCatalogHeader({
                   <span>{user.email}</span>
                 </div>
               </div>
-              {accountItems.map(({ label, screen: target, icon: Icon, accountSection }) => (
+              {accountItems.map(({ label, screen: target, icon: Icon, tone, accountSection }) => (
                 <button
                   key={`${target}-${label}`}
                   type="button"
@@ -343,7 +349,9 @@ export function DishCatalogHeader({
                     else onNavigate(target);
                   }}
                 >
-                  <Icon size={20} />
+                  <span className={`dish-account-menu-badge tone-${tone}`} aria-hidden="true">
+                    <Icon size={16} />
+                  </span>
                   <span>{t(label)}</span>
                   {target === "reservations" && upcomingCount !== null && upcomingCount > 0 && (
                     <span className="dish-account-menu-count" aria-hidden="true">
@@ -361,7 +369,9 @@ export function DishCatalogHeader({
                   onLogout();
                 }}
               >
-                <LogOut size={18} />
+                <span className="dish-account-menu-badge tone-red" aria-hidden="true">
+                  <LogOut size={16} />
+                </span>
                 <span>{t("Выйти")}</span>
               </button>
             </div>
@@ -397,6 +407,7 @@ export function DishCatalogHeader({
                 aria-pressed={locale === option.value}
                 onClick={() => selectLanguage(option.value)}
               >
+                <LocaleFlag locale={option.value} size={28} />
                 <span>{option.label}</span>
                 {locale === option.value && <Check size={18} />}
               </button>
@@ -461,7 +472,7 @@ export function DishCatalogHeader({
                     aria-label={`${t("Язык интерфейса")}: ${localeOptions.find((option) => option.value === locale)?.label ?? locale.toUpperCase()}`}
                     onClick={() => setMobileMenuView("language")}
                   >
-                    <Globe size={21} />
+                    <LocaleFlag locale={locale} size={24} />
                     <span>
                       <strong>
                         {localeOptions.find((option) => option.value === locale)?.label}
@@ -487,6 +498,7 @@ export function DishCatalogHeader({
                         aria-pressed={locale === option.value}
                         onClick={() => selectLanguage(option.value)}
                       >
+                        <LocaleFlag locale={option.value} size={28} />
                         <span>{option.label}</span>
                         {locale === option.value && <Check size={19} />}
                       </button>

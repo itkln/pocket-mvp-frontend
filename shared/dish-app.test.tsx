@@ -95,7 +95,7 @@ it("opens language selection from the burger and keeps the current page", async 
   render(<I18nProvider initialLocale="ru">{dish()}</I18nProvider>);
   fireEvent.click(screen.getByRole("button", { name: "Настройки меню" }));
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Язык интерфейса: Русский" }),
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Язык: Русский" }),
   );
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "English" }));
   expect(replace).toHaveBeenCalledWith("/en/r/venue-id/profile", { scroll: false });
@@ -135,7 +135,7 @@ it("keeps account navigation and logo inside the selected restaurant", async () 
   expect(push).toHaveBeenLastCalledWith("/ru/r/venue-id/reservations");
   fireEvent.click(screen.getByRole("button", { name: "Настройки меню" }));
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Личные данные" }),
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Редактировать профиль" }),
   );
   expect(push).toHaveBeenLastCalledWith("/ru/r/venue-id/settings?section=profile");
 });
@@ -159,7 +159,7 @@ it("uses the catalog language dropdown in the desktop header", async () => {
 });
 
 for (const [label, target] of [
-  ["Личные данные", "settings?section=profile"],
+  ["Редактировать профиль", "settings?section=profile"],
   ["Мои брони", "reservations"],
   ["Безопасность", "settings?section=security"],
 ]) {
@@ -185,7 +185,7 @@ it("hides the account section until the guest signs in", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Настройки меню" }));
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.queryByRole("region", { name: "Аккаунт" })).not.toBeInTheDocument();
-  for (const name of ["Личные данные", "Мои брони", "Безопасность"]) {
+  for (const name of ["Редактировать профиль", "Мои брони", "Безопасность"]) {
     expect(dialog.queryByRole("button", { name })).not.toBeInTheDocument();
   }
   expect(dialog.getByRole("button", { name: "Войти" })).toBeInTheDocument();

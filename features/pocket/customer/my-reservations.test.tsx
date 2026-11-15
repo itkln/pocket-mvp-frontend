@@ -174,7 +174,9 @@ describe("my reservations", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     view.unmount();
     mount();
-    expect(await screen.findByText("Бронь №BOOK123")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("article", { name: "Demo Bistro · Бронь №BOOK123" }),
+    ).toBeInTheDocument();
     expect(listCustomerReservations).toHaveBeenCalledTimes(2);
   });
   it("groups ordinary upcoming reservations and history and sorts upcoming visits by date", async () => {
@@ -247,7 +249,7 @@ describe("my reservations", () => {
     };
     vi.mocked(listCustomerReservations).mockResolvedValue([booking, plain, other, cancelled]);
     mount();
-    await screen.findByText("Бронь №BOOK123");
+    await screen.findByRole("article", { name: "Demo Bistro · Бронь №BOOK123" });
     expect(screen.getAllByRole("article")).toHaveLength(4);
     const strip = screen.getByRole("region", { name: "Фильтры броней" });
     expect(strip).toHaveClass("dish-category-filters");
@@ -260,21 +262,24 @@ describe("my reservations", () => {
     );
     fireEvent.click(within(strip).getByRole("button", { name: "Фильтры" }));
     const filters = screen.getByRole("dialog", { name: "Фильтры" });
-    expect(filters).toHaveClass("dish-picker-dialog");
+    expect(filters).toHaveClass("my-reservations-filters");
+    expect(within(filters).getByRole("button", { name: "Сбросить" })).toBeEnabled();
     fireEvent.click(
       within(within(filters).getByRole("region", { name: "Заведение" })).getByRole("button", {
         name: "Demo Bistro",
       }),
     );
-    fireEvent.click(within(filters).getByRole("button", { name: "Показать (1)" }));
+    fireEvent.click(within(filters).getByRole("button", { name: "Показать 1 бронь" }));
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent("Найдено броней: 1");
     fireEvent.click(screen.getByRole("button", { name: "Открыть бронь: Demo Bistro · BOOK123" }));
     expect(within(screen.getByRole("dialog")).getByText("Паста × 2")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Закрыть" }));
     fireEvent.click(within(strip).getByRole("button", { name: "Без предзаказа" }));
-    expect(screen.getByText("Бронь №PLAIN")).toBeInTheDocument();
-    expect(screen.queryByText("Бронь №BOOK123")).not.toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Demo Bistro · Бронь №PLAIN" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("article", { name: "Demo Bistro · Бронь №BOOK123" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(within(strip).getByRole("button", { name: "Отменена" }));
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
     expect(screen.getByText("Нет броней по выбранным фильтрам")).toBeInTheDocument();

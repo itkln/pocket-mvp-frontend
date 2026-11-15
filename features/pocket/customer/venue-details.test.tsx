@@ -98,7 +98,7 @@ describe("VenueDetailsScreen preorder categories", () => {
     expect(
       await screen.findByText("Онлайн-бронирование этого заведения пока недоступно"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Забронировать онлайн" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Забронировать стол" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Забронировать" })).toBeDisabled();
     expect(getVenueAvailability).not.toHaveBeenCalled();
   });
@@ -120,7 +120,7 @@ describe("VenueDetailsScreen preorder categories", () => {
     ).not.toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: "Показать списком" });
     expect(toggle.previousElementSibling).toBe(
-      screen.getByRole("button", { name: "Забронировать онлайн" }),
+      screen.getByRole("button", { name: "Забронировать стол" }),
     );
     expect(
       screen.queryByRole("button", { name: "Открыть информацию о заведении" }),
@@ -212,8 +212,8 @@ it("uses the reservation route entry on mobile without starting checkout", async
     </I18nProvider>,
   );
   await screen.findByRole("heading", { name: "Demo Bistro" });
-  expect(screen.queryByRole("heading", { name: "Бронирование" })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Забронировать онлайн" }));
+  expect(screen.queryByRole("heading", { name: "Забронировать стол" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Забронировать стол" }));
   expect(onReserve).toHaveBeenCalledOnce();
   expect(screen.queryByRole("button", { name: "18:00" })).not.toBeInTheDocument();
 });
@@ -234,7 +234,7 @@ it("closes the mobile reservation flow with the close button", async () => {
       />
     </I18nProvider>,
   );
-  const dialog = await screen.findByRole("dialog", { name: "Бронирование" });
+  const dialog = await screen.findByRole("dialog", { name: "Забронировать стол" });
   expect(await within(dialog).findByRole("button", { name: "18:00" })).toBeInTheDocument();
   fireEvent.click(
     within(dialog.querySelector(".venue-booking-heading")! as HTMLElement).getByRole("button", {

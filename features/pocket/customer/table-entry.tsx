@@ -2,22 +2,28 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   CircleCheck,
   Clock3,
-  Globe,
   HandCoins,
+  History,
   Menu,
   ReceiptText,
   RefreshCw,
   Utensils,
   WifiOff,
+  X,
 } from "lucide-react";
 import { APIError } from "../../../lib/api-client";
-import { getPublicVenue, type PublicVenue } from "../../../lib/public-catalog-api";
+import {
+  getPublicVenue,
+  getPublicVenueMenu,
+  type PublicMenuCategory,
+  type PublicVenue,
+} from "../../../lib/public-catalog-api";
 import {
   callTableStaff,
   getTableBill,
@@ -25,9 +31,13 @@ import {
   type TableBill,
   type TableContext,
 } from "../../../lib/table-orders-api";
-import { localeOptions, useI18n } from "../i18n";
+import { useI18n } from "../i18n";
+import type { Locale } from "../locales";
+import { LocaleFlag } from "./locale-flag";
 import { VenueLogo } from "../venue-logo";
 import { TablePaymentMethods } from "./table-payment-methods";
+import { BillTip } from "./table/bill-tip";
+import { tipAmount, tipSelection, type TipDraft } from "../../../lib/gratuity";
 
 const qrError = (error: unknown) =>
   error instanceof APIError && error.code === "qr_invalid"
@@ -39,11 +49,13 @@ export function TableEntry({
   basePath,
   billPage = false,
   onSettings,
+  onHistory,
 }: {
   token: string;
   basePath: string;
   billPage?: boolean;
   onSettings: (page: "menu" | "language") => void;
+  onHistory: () => void;
 }) {
   const { locale, t } = useI18n();
   const [context, setContext] = useState<{ table: TableContext; venue: PublicVenue }>();
@@ -63,9 +75,10 @@ export function TableEntry({
     void load();
     return () => controller.abort();
   }, [token, retry]);
-  const toolbar = (
+  // `back` only while the bill page has nothing else to go back with (loading or failed).
+  const toolbar = (back: boolean) => (
     <nav className="dish-table-toolbar" aria-label={t("Навигация")}>
-      {billPage ? (
+      {back ? (
         <Link className="dish-table-tool" href={basePath} aria-label={t("Назад к столу")}>
           <ArrowLeft size={22} />
         </Link>
@@ -87,15 +100,14 @@ export function TableEntry({
         aria-haspopup="dialog"
         onClick={() => onSettings("language")}
       >
-        <Globe size={19} />
-        {localeOptions.find((option) => option.value === locale)?.short}
+        <LocaleFlag locale={locale} size={22} />
       </button>
     </nav>
   );
   if (error || !context)
     return (
       <section className="dish-table-state">
-        {toolbar}
+        {toolbar(billPage)}
         <div className="dish-catalog-status" role={error ? "alert" : "status"}>
           {error ? (
             <>
@@ -120,19 +132,12 @@ export function TableEntry({
       </section>
     );
   const { table, venue } = context;
-  if (billPage)
-    return (
-      <article className="dish-table-bill">
-        {toolbar}
-        <CurrentTableBill
-          token={token}
-          basePath={basePath}
-          tableIdentifier={table.table_identifier}
-        />
-      </article>
-    );
-  return (
-    <article className="dish-table-home" aria-labelledby="dish-table-name">
+  const home = (
+    <article
+      className={`dish-table-home ${billPage ? "behind-bill" : ""}`}
+      aria-labelledby="dish-table-name"
+      inert={billPage}
+    >
       <div className={`dish-table-hero ${venue.image_url ? "has-photo" : ""}`}>
         {venue.image_url && (
           <Image
@@ -146,7 +151,7 @@ export function TableEntry({
           />
         )}
         <div className="dish-table-shade" />
-        {toolbar}
+        {toolbar(false)}
         <div className="dish-table-identity">
           <VenueLogo venueID={venue.id} name={venue.name} imageURL={venue.logo_url} />
           <p className="dish-table-eyebrow">{t("Добро пожаловать")}</p>
@@ -168,6 +173,16 @@ export function TableEntry({
           <strong>{t("Заказать за стол")}</strong>
           <ArrowRight size={21} aria-hidden="true" />
         </Link>
+        <button
+          className="dish-table-action secondary"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onHistory}
+        >
+          <History size={24} aria-hidden="true" />
+          <strong>{t("История заказов")}</strong>
+          <ArrowRight size={21} aria-hidden="true" />
+        </button>
         <div className="dish-table-brand">
           <Image src="/logo.svg" width={22} height={22} alt="" />
           <span>Pocket Dish</span>
@@ -175,7 +190,30 @@ export function TableEntry({
       </div>
     </article>
   );
+  if (!billPage) return home;
+  // On desktop the bill slides in over the table home, as a side panel; on phones it is a page.
+  return (
+    <>
+      {home}
+      <Link className="dish-table-bill-scrim" href={basePath} aria-hidden="true" tabIndex={-1} />
+      <article className="dish-table-bill">
+        <CurrentTableBill
+          token={token}
+          basePath={basePath}
+          venueID={table.venue_id}
+          tableIdentifier={table.table_identifier}
+        />
+      </article>
+    </>
+  );
 }
+
+// "3 блюда" with the plural form of the interface language.
+const dishCount = (t: ReturnType<typeof useI18n>["t"], count: number, locale: Locale) => {
+  const form = new Intl.PluralRules(locale === "ua" ? "uk" : locale).select(count);
+  const key = form === "one" ? "{count} блюдо" : form === "few" ? "{count} блюда" : "{count} блюд";
+  return t(key, { count });
+};
 
 const refreshError = "Не удалось обновить счёт. Проверьте подключение к интернету.";
 const callFailed = "Не удалось вызвать сотрудника. Проверьте подключение и попробуйте ещё раз.";
@@ -186,13 +224,31 @@ const callFailed = "Не удалось вызвать сотрудника. П�
 function CurrentTableBill({
   token,
   basePath,
+  venueID,
   tableIdentifier,
 }: {
   token: string;
   basePath: string;
+  venueID: string;
   tableIdentifier: string;
 }) {
   const { locale, t } = useI18n();
+  // Dish photos for the bill rows; without them the rows keep a neutral placeholder.
+  const [menu, setMenu] = useState<PublicMenuCategory[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void getPublicVenueMenu(venueID, controller.signal)
+      .then((loaded) => {
+        if (!controller.signal.aborted) setMenu(loaded);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [venueID]);
+  const images = useMemo(
+    () =>
+      new Map(menu.flatMap((category) => category.items.map((item) => [item.id, item.image_url]))),
+    [menu],
+  );
   const [bill, setBill] = useState<TableBill | null>();
   // The visit closed while the guest watched; `called` if they had called the staff to settle.
   const [closed, setClosed] = useState<{ currency: string; called: boolean } | null>(null);
@@ -202,6 +258,8 @@ function CurrentTableBill({
   const [calling, setCalling] = useState(false);
   const [callError, setCallError] = useState("");
   const [reload, setReload] = useState(0);
+  // Chosen on this page only: the backend has no bill-level tip yet, so it is not saved.
+  const [tipDraft, setTipDraft] = useState<TipDraft>({ mode: "none" });
   const refreshRef = useRef<() => void>(() => {});
   const billRef = useRef<TableBill | null>(undefined);
   useEffect(() => {
@@ -282,6 +340,10 @@ function CurrentTableBill({
   };
   const header = (
     <header className="dish-table-bill-header">
+      <Link className="dish-table-bill-control" href={basePath} aria-label={t("Назад к столу")}>
+        <ArrowLeft className="dish-table-bill-back" size={20} aria-hidden="true" />
+        <X className="dish-table-bill-close" size={20} aria-hidden="true" />
+      </Link>
       <div>
         <h1>{t("Общий счёт")}</h1>
         <p>
@@ -291,7 +353,7 @@ function CurrentTableBill({
       </div>
       <button
         type="button"
-        className="dish-table-refresh"
+        className="dish-table-refresh dish-table-bill-control"
         aria-label={t("Обновить счёт")}
         aria-busy={loading}
         disabled={loading}
@@ -347,12 +409,12 @@ function CurrentTableBill({
       <>
         {header}
         {offline}
-        <section className="dish-table-bill-card dish-table-empty">
+        <section className="dish-table-empty">
           <span className="dish-table-empty-icon">
             {closed ? (
-              <CircleCheck size={34} aria-hidden="true" />
+              <CircleCheck size={28} aria-hidden="true" />
             ) : (
-              <ReceiptText size={34} aria-hidden="true" />
+              <ReceiptText size={28} aria-hidden="true" />
             )}
           </span>
           <h2>
@@ -374,108 +436,141 @@ function CurrentTableBill({
                   : "Выберите блюда в меню — они появятся в общем счёте.",
             )}
           </p>
-          <Link className="dish-table-action primary" href={`${basePath}/menu`}>
-            <Utensils size={22} />
-            <strong>{t("Заказать за стол")}</strong>
-            <ArrowRight size={20} />
+          <Link className="dish-table-empty-action" href={`${basePath}/menu`}>
+            {t("Открыть меню")}
+            <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          {!closed && (
-            <button className="dish-table-action secondary" type="button" disabled>
-              <ReceiptText size={22} />
-              <strong>{t("Оплатить счёт")}</strong>
-            </button>
-          )}
         </section>
       </>
     );
   const money = (amount: number) => formatMoney(amount, bill.currency);
+  const billTip =
+    tipDraft.mode === "custom" && !tipDraft.value.trim()
+      ? 0
+      : tipAmount(bill.subtotal_minor, tipSelection(tipDraft));
+  const tipTotal = bill.tip_minor + (billTip ?? 0);
+  const payTotal = bill.total_minor + (billTip ?? 0);
+  const currencySymbol =
+    new Intl.NumberFormat(locale, { style: "currency", currency: bill.currency })
+      .formatToParts(0)
+      .find((part) => part.type === "currency")?.value ?? bill.currency;
+  // Tip, tax and fees; with none of them the bill shows the total alone.
+  const extras = (
+    [
+      ["Чаевые", tipTotal],
+      ["Налог", bill.tax_minor],
+      ["Сервисный сбор", bill.service_fee_minor],
+    ] as const
+  ).filter(([, amount]) => amount !== 0);
   const pending = bill.status === "payment_pending";
   const calledAt = bill.payment_requested_at ? new Date(bill.payment_requested_at) : undefined;
   return (
     <>
       {header}
       {offline}
-      <section className="dish-table-bill-card" aria-label={t("Общий счёт")} aria-busy={loading}>
-        <ul className="dish-table-bill-items">
-          {bill.items.map((item, index) => (
-            <li key={`${item.order_id}-${index}`}>
-              <div>
-                <strong>{item.name}</strong>
-                <small>
-                  {t("Заказ №{number}", { number: item.order_number })} · {item.quantity} ×{" "}
-                  {money(item.unit_price_minor)}
-                </small>
-              </div>
-              <strong>{money(item.total_minor)}</strong>
-            </li>
-          ))}
-        </ul>
-        <dl className="dish-table-totals">
-          <div>
-            <dt>{t("Блюда")}</dt>
-            <dd>{money(bill.subtotal_minor)}</dd>
+      <section
+        className="dish-table-bill-card dish-table-bill-grid"
+        aria-label={t("Общий счёт")}
+        aria-busy={loading}
+      >
+        <div className="dish-table-bill-orders">
+          <div className="dish-table-bill-section-head">
+            <h2>{t("Заказы стола")}</h2>
+            <span>
+              {dishCount(
+                t,
+                bill.items.reduce((sum, item) => sum + item.quantity, 0),
+                locale,
+              )}
+            </span>
           </div>
-          {(
-            [
-              ["Чаевые", bill.tip_minor],
-              ["Налог", bill.tax_minor],
-              ["Сервисный сбор", bill.service_fee_minor],
-            ] as const
-          )
-            .filter(([, amount]) => amount !== 0)
-            .map(([label, amount]) => (
+          <ul className="dish-table-bill-items">
+            {bill.items.map((item, index) => {
+              const image = item.menu_item_id ? images.get(item.menu_item_id) : undefined;
+              return (
+                <li key={`${item.order_id}-${index}`}>
+                  <span
+                    className="dish-table-bill-thumb"
+                    aria-hidden="true"
+                    style={image ? { backgroundImage: `url(${JSON.stringify(image)})` } : undefined}
+                  />
+                  <div>
+                    <strong>{item.name}</strong>
+                    <small>
+                      {item.quantity} × {money(item.unit_price_minor)}
+                    </small>
+                  </div>
+                  <b>{money(item.total_minor)}</b>
+                </li>
+              );
+            })}
+          </ul>
+          <dl className="dish-table-totals">
+            {extras.length > 0 && (
+              <div>
+                <dt>{t("Блюда")}</dt>
+                <dd>{money(bill.subtotal_minor)}</dd>
+              </div>
+            )}
+            {extras.map(([label, amount]) => (
               <div key={label}>
                 <dt>{t(label)}</dt>
                 <dd>{money(amount)}</dd>
               </div>
             ))}
-          <div className="dish-table-total">
-            <dt>{t("Итого")}</dt>
-            <dd>{money(bill.total_minor)}</dd>
-          </div>
-        </dl>
-        <p className="dish-table-bill-note">
-          {t("В счёте заказы всех гостей за этим столом. Отменённые блюда не учитываются.")}
-        </p>
-        {/* Payment method: cash calls the staff; the online methods are a mock-up (V-TBL-06/08). */}
-        {!pending && !calledAt && (
-          <TablePaymentMethods
-            amount={money(bill.total_minor)}
-            calling={calling}
-            onPayCash={() => void callStaff()}
-          />
-        )}
-        {pending ? (
-          <div className="dish-table-pay-panel" role="status">
-            <Clock3 size={22} aria-hidden="true" />
-            <div>
-              <strong>{t("Счёт передан на оплату")}</strong>
-              <p>{t("Новые заказы временно недоступны, пока сотрудник проводит расчёт.")}</p>
+            <div className="dish-table-total">
+              <dt>{t("Итого")}</dt>
+              <dd>{money(payTotal)}</dd>
             </div>
-          </div>
-        ) : calledAt ? (
-          <div className="dish-table-pay-panel" role="status">
-            <HandCoins size={22} aria-hidden="true" />
-            <div>
-              <strong>
-                {t("Сотрудник вызван · к оплате {amount}", { amount: money(bill.total_minor) })}
-              </strong>
+          </dl>
+        </div>
+        <div className="dish-table-bill-pay">
+          {/* Payment method: cash calls the staff; the online methods are a mock-up (V-TBL-06/08). */}
+          {!pending && !calledAt && (
+            <BillTip
+              value={tipDraft}
+              onChange={setTipDraft}
+              amount={billTip}
+              money={money}
+              symbol={currencySymbol}
+            />
+          )}
+          {!pending && !calledAt && (
+            <TablePaymentMethods
+              amount={billTip === null ? "—" : money(payTotal)}
+              disabled={billTip === null}
+              calling={calling}
+              onPayCash={() => void callStaff()}
+            />
+          )}
+          {pending || calledAt ? (
+            <div className="dish-table-called" role="status">
+              <span className="dish-table-called-icon" aria-hidden="true">
+                {!pending && <span className="dish-table-called-ring" />}
+                <span className="dish-table-called-disc">
+                  {pending ? <Clock3 size={26} /> : <HandCoins size={26} />}
+                </span>
+              </span>
+              <strong>{t(pending ? "Счёт передан на оплату" : "Сотрудник уже идёт")}</strong>
               <p>
                 {t(
-                  "Вызов отправлен в {time}. Сотрудник подойдёт к столу {number} для расчёта картой или наличными.",
-                  { time: time(calledAt), number: tableIdentifier },
+                  pending
+                    ? "Новые заказы временно недоступны, пока сотрудник проводит расчёт."
+                    : "Сотрудник подойдёт к вашему столу и примет оплату.",
                 )}
               </p>
-              <p>{t("Счёт закроется, когда сотрудник подтвердит оплату.")}</p>
+              <span className="dish-table-called-amount">
+                {t("К оплате")} <b>{money(payTotal)}</b>
+              </span>
             </div>
-          </div>
-        ) : (
-          callError && (
-            <p className="dish-table-call-error" role="alert">
-              {t(callError)}
-            </p>
-          )
-        )}
+          ) : (
+            callError && (
+              <p className="dish-table-call-error" role="alert">
+                {t(callError)}
+              </p>
+            )
+          )}
+        </div>
       </section>
     </>
   );

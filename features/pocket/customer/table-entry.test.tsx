@@ -4,7 +4,12 @@ import DishApp from "../../../shared/dish-app";
 import { TableBillPage, TableHomePage } from "../../../shared/dish-screens";
 import { getCurrentUser } from "../../../lib/auth-api";
 import { APIError } from "../../../lib/api-client";
-import { getPublicVenue, type PublicVenue } from "../../../lib/public-catalog-api";
+import {
+  getPublicVenue,
+  getPublicVenueMenu,
+  type PublicMenuCategory,
+  type PublicVenue,
+} from "../../../lib/public-catalog-api";
 import {
   callTableStaff,
   getTableBill,
@@ -33,6 +38,7 @@ vi.mock("../../../lib/table-orders-api", () => ({
 vi.mock("../../../lib/public-catalog-api", async (original) => ({
   ...(await original<object>()),
   getPublicVenue: vi.fn(),
+  getPublicVenueMenu: vi.fn(),
 }));
 const venue = {
   id: "venue",
@@ -56,6 +62,7 @@ const bill: TableBill = {
     {
       order_id: "one",
       order_number: 1,
+      menu_item_id: "pasta",
       name: "Паста",
       quantity: 2,
       unit_price_minor: 1200,
@@ -71,10 +78,15 @@ const bill: TableBill = {
     },
   ],
 };
+// The payment method is picked in a sheet opened from the «Оплатить через» row.
+const openMethods = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: /^Оплатить через/ }));
+  return within(screen.getByRole("dialog", { name: "Оплатить через" }));
+};
 // Choosing cash and «Оплатить» calls the staff to settle.
 const payCash = async () => {
-  fireEvent.click(await screen.findByRole("radio", { name: "Оплата наличными" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Оплатить / }));
+  fireEvent.click((await openMethods()).getByRole("radio", { name: /Наличными официанту/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Оплатить \d/ }));
 };
 const show = (billPage = false) => {
   segment.current = billPage ? "bill" : null;
@@ -109,6 +121,9 @@ beforeEach(() => {
     ordering_enabled: true,
   });
   vi.mocked(getPublicVenue).mockResolvedValue(venue);
+  vi.mocked(getPublicVenueMenu).mockResolvedValue([
+    { id: "mains", name: "Основные", items: [{ id: "pasta", image_url: "/pasta.jpg" }] },
+  ] as PublicMenuCategory[]);
   vi.mocked(getTableBill).mockResolvedValue(null);
 });
 it("opens a public QR landing with venue, table and both actions without creating a bill", async () => {
@@ -125,6 +140,14 @@ it("opens a public QR landing with venue, table and both actions without creatin
   );
   expect(getTableBill).not.toHaveBeenCalled();
   expect(replace).not.toHaveBeenCalled();
+});
+it("opens the order history from the table home and asks a guest to sign in first", async () => {
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "История заказов" }));
+  const history = within(await screen.findByRole("dialog", { name: "История заказов" }));
+  expect(history.getByText("Войдите, чтобы увидеть заказы")).toBeInTheDocument();
+  fireEvent.click(history.getByRole("button", { name: "Войти" }));
+  expect(push).toHaveBeenCalledWith("/ru/login?returnTo=%2Fru%2Fqr%2Ftest-token");
 });
 it("changes language while retaining QR context and a stored cart", async () => {
   const draft = JSON.stringify({ quantities: { pasta: 2 }, notes: "Без лука" });
@@ -144,11 +167,10 @@ it("changes language while retaining QR context and a stored cart", async () => 
   );
   expect(sessionStorage.getItem("pocket:table-cart:test-token")).toBe(draft);
 });
-it("shows an empty bill with disabled payment, menu and return links", async () => {
+it("shows an empty bill with menu and return links", async () => {
   show(true);
   expect(await screen.findByRole("heading", { name: "Пока нет заказов" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Оплатить счёт" })).toBeDisabled();
-  expect(screen.getByRole("link", { name: "Заказать за стол" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Открыть меню" })).toHaveAttribute(
     "href",
     "/ru/qr/test-token/menu",
   );
@@ -167,6 +189,12 @@ it("renders all guests' items and authoritative totals, then clears the settled 
   expect(region.getByText("Кофе")).toBeInTheDocument();
   expect(region.getByText(/26,00/)).toBeInTheDocument();
   expect(region.getByText("Итого").nextElementSibling).toHaveTextContent("34,50");
+  // Dishes still on the menu show their photo; the others keep a placeholder.
+  await waitFor(() =>
+    expect(region.getByText("Паста").closest("li")?.querySelector("span")).toHaveStyle({
+      backgroundImage: 'url("/pasta.jpg")',
+    }),
+  );
   expect(
     region.queryByText("Для оплаты обратитесь к сотруднику заведения."),
   ).not.toBeInTheDocument();
@@ -175,8 +203,8 @@ it("renders all guests' items and authoritative totals, then clears the settled 
   });
   await screen.findByRole("heading", { name: "Счёт закрыт" });
   expect(screen.queryByText("Паста")).not.toBeInTheDocument();
-  expect(screen.queryByRole("group", { name: "Способ оплаты" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Заказать за стол" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Оплатить через/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Открыть меню" })).toBeInTheDocument();
 });
 it("keeps the last bill on a failed refresh, says the connection dropped and retries", async () => {
   vi.mocked(getTableBill)
@@ -199,7 +227,7 @@ it("keeps the last bill on a failed refresh, says the connection dropped and ret
   await waitFor(() =>
     expect(screen.getByText("Итого").nextElementSibling).toHaveTextContent("39,50"),
   );
-  expect(screen.getByText(/Заказ №3/)).toBeInTheDocument();
+  expect(screen.getAllByText("Кофе")).toHaveLength(2);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 it("calls the staff to settle, shows the call and does not treat it as a payment", async () => {
@@ -210,35 +238,61 @@ it("calls the staff to settle, shows the call and does not treat it as a payment
   await payCash();
   expect(callTableStaff).toHaveBeenCalledWith("test-token");
   const panel = await screen.findByRole("status");
-  expect(panel).toHaveTextContent("Сотрудник вызван · к оплате 34,50");
-  expect(panel).toHaveTextContent("подойдёт к столу 07 для расчёта");
-  expect(panel).toHaveTextContent("Счёт закроется, когда сотрудник подтвердит оплату.");
-  expect(screen.queryByRole("group", { name: "Способ оплаты" })).not.toBeInTheDocument();
+  expect(panel).toHaveTextContent("Сотрудник уже идёт");
+  expect(panel).toHaveTextContent("К оплате 34,50");
+  expect(screen.queryByRole("button", { name: /^Оплатить через/ })).not.toBeInTheDocument();
   // The bill is still open: it keeps its dishes until the staff confirms the payment.
   expect(screen.getByText("Паста")).toBeInTheDocument();
 });
-it("shows the payment method mock-up: four options, split and pay once a method is chosen", async () => {
+it("shows the payment method mock-up: four options in a sheet, split and pay once a method is chosen", async () => {
   vi.mocked(getTableBill).mockResolvedValue(bill);
   show(true);
-  const methods = await screen.findByRole("group", { name: "Способ оплаты" });
-  for (const label of ["Apple Pay", "Google Pay", "Банковская карта", "Оплата наличными"])
-    expect(within(methods).getByRole("radio", { name: label })).not.toBeChecked();
-  expect(screen.getByRole("button", { name: "Разделить оплату" })).toBeEnabled();
+  expect(await screen.findByRole("button", { name: /^Оплатить через/ })).toHaveTextContent(
+    "Выберите способ оплаты",
+  );
   const pay = screen.getByRole("button", { name: /Оплатить 34,50/ });
   expect(pay).toBeDisabled();
-  fireEvent.click(within(methods).getByRole("radio", { name: "Google Pay" }));
-  expect(within(methods).getByRole("radio", { name: "Google Pay" })).toBeChecked();
+  const sheet = await openMethods();
+  const methods = within(sheet.getByRole("group", { name: "Способ оплаты" }));
+  for (const label of ["Apple Pay", "Google Pay", "Банковская карта", "Наличными официанту"])
+    expect(methods.getByRole("radio", { name: new RegExp(label) })).not.toBeChecked();
+  expect(sheet.getByText("Платежи зашифрованы и защищены")).toBeInTheDocument();
+  fireEvent.click(methods.getByRole("radio", { name: /Google Pay/ }));
+  expect(methods.getByRole("radio", { name: /Google Pay/ })).toBeChecked();
+  // The sheet closes on its own after the choice; the row shows the method.
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(screen.getByRole("button", { name: /^Оплатить через/ })).toHaveTextContent("Google Pay");
+  expect(screen.getByRole("button", { name: "Разделить оплату" })).toBeEnabled();
   expect(pay).toBeEnabled();
   // Online methods are not wired yet: nothing is sent.
   fireEvent.click(pay);
   expect(callTableStaff).not.toHaveBeenCalled();
+});
+it("adds the waiter tip on the bill to the totals and the pay amount", async () => {
+  vi.mocked(getTableBill).mockResolvedValue(bill);
+  show(true);
+  const tip = await screen.findByRole("region", { name: "Чаевые официанту" });
+  expect(within(tip).getByRole("button", { name: "Нет" })).toHaveAttribute("aria-pressed", "true");
+  expect(tip).toHaveTextContent("Без чаевых");
+  fireEvent.click(within(tip).getByRole("button", { name: "10%" }));
+  expect(tip).toHaveTextContent("+ 3,10");
+  expect(screen.getByText("Итого").nextElementSibling).toHaveTextContent("37,60");
+  expect(screen.getByText("Чаевые").nextElementSibling).toHaveTextContent("5,10");
+  expect(screen.getByRole("button", { name: /Оплатить 37,60/ })).toBeInTheDocument();
+  fireEvent.click(within(tip).getByRole("button", { name: "Другая" }));
+  fireEvent.change(within(tip).getByRole("textbox", { name: "Сумма чаевых" }), {
+    target: { value: "1,5" },
+  });
+  expect(screen.getByRole("button", { name: /Оплатить 36,00/ })).toBeInTheDocument();
+  fireEvent.click(within(tip).getByRole("button", { name: "Нет" }));
+  expect(screen.getByRole("button", { name: /Оплатить 34,50/ })).toBeInTheDocument();
 });
 it("keeps a call made from another phone and confirms the payment with a zero bill", async () => {
   vi.mocked(getTableBill)
     .mockResolvedValueOnce({ ...bill, payment_requested_at: "2026-11-08T12:30:00Z" })
     .mockResolvedValueOnce(null);
   show(true);
-  expect(await screen.findByText(/Сотрудник вызван/)).toBeInTheDocument();
+  expect(await screen.findByText("Сотрудник уже идёт")).toBeInTheDocument();
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange"));
   });
@@ -252,13 +306,13 @@ it("says when the staff could not be called and lets the guest try again", async
   show(true);
   await payCash();
   expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось вызвать сотрудника");
-  expect(screen.getByRole("button", { name: /^Оплатить / })).toBeEnabled();
+  expect(screen.getByRole("button", { name: /^Оплатить \d/ })).toBeEnabled();
 });
 it("shows a bill being settled without the payment button", async () => {
   vi.mocked(getTableBill).mockResolvedValue({ ...bill, status: "payment_pending" });
   show(true);
   expect(await screen.findByText("Счёт передан на оплату")).toBeInTheDocument();
-  expect(screen.queryByRole("group", { name: "Способ оплаты" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Оплатить через/ })).not.toBeInTheDocument();
 });
 it("shows a bill error instead of an empty bill and recovers on returning to the browser", async () => {
   vi.mocked(getTableBill).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(bill);

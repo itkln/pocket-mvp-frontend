@@ -6,6 +6,7 @@ import "../../../shared/styles/dish-base.css";
 import "../../../shared/styles/dish.css";
 import "../../../shared/styles/dish-navigation.css";
 import "../../../shared/styles/dish-venue.css";
+import "../../../shared/styles/dish-auth.css";
 
 export const metadata: Metadata = {
   title: "Pocket Dish",

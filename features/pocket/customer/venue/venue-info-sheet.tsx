@@ -1,15 +1,7 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type RefObject,
-  type TouchEvent,
-} from "react";
-import Image from "next/image";
-import { Check, Clock3, Mail, MapPin, Phone, X } from "lucide-react";
+import { useEffect, useRef, useState, type RefObject, type TouchEvent } from "react";
+import { Mail, MapPin, Phone, X } from "lucide-react";
 import { openingDayNames, openingDays } from "../../../../lib/opening-hours";
 import type { PublicVenue } from "../../../../lib/public-catalog-api";
 import { useI18n } from "../../i18n";
@@ -17,15 +9,11 @@ import { useI18n } from "../../i18n";
 // "About the venue": a popover on desktop, a bottom sheet that can be dragged down on mobile.
 export function VenueInfoSheet({
   venue,
-  photoStyle,
-  illustration,
   mobile = false,
   anchorRef,
   onClose,
 }: {
   venue: PublicVenue;
-  photoStyle?: CSSProperties;
-  illustration: string;
   mobile?: boolean;
   // The desktop trigger: clicks on it toggle the sheet instead of closing it as "outside".
   anchorRef: RefObject<HTMLDivElement | null>;
@@ -118,8 +106,9 @@ export function VenueInfoSheet({
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
       >
-        <div className="venue-info-controls">
-          <div className="venue-info-handle" aria-hidden="true" />
+        <div className="venue-info-handle" aria-hidden="true" />
+        <div className="venue-info-header">
+          <h2 id="venue-info-title">{t("Информация о заведении")}</h2>
           <button
             ref={closeRef}
             type="button"
@@ -130,11 +119,9 @@ export function VenueInfoSheet({
               anchorRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
             }}
           >
-            <X size={22} />
+            <X size={mobile ? 20 : 18} />
           </button>
         </div>
-        <h2 id="venue-info-title">{t("Информация о заведении")}</h2>
-        <h3>{venue.name}</h3>
         <div className="venue-info-group">
           <strong>{t("Контакты")}</strong>
           <p>
@@ -162,10 +149,7 @@ export function VenueInfoSheet({
                 const hours = venue.opening_hours?.[day];
                 return (
                   <div key={day}>
-                    <dt>
-                      <Clock3 size={16} aria-hidden="true" />
-                      {t(openingDayNames[day])}
-                    </dt>
+                    <dt>{t(openingDayNames[day])}</dt>
                     <dd>{hours ? `${hours.open}–${hours.close}` : t("Выходной")}</dd>
                   </div>
                 );
@@ -176,31 +160,6 @@ export function VenueInfoSheet({
         <div className="venue-info-group">
           <strong>{t("О месте")}</strong>
           <p>{venue.description || t("Описание заведения пока не добавлено")}</p>
-          <div
-            className={`venue-about-photo ${venue.image_url ? "has-image" : ""}`}
-            style={photoStyle}
-            role="img"
-            aria-label={t("Фото заведения: {name}", { name: venue.name })}
-          >
-            {!venue.image_url && (
-              <Image
-                src={`/assets/categories/${illustration}.png`}
-                alt=""
-                width={170}
-                height={170}
-              />
-            )}
-          </div>
-          {venue.filters.length > 0 && (
-            <div className="venue-feature-list">
-              {venue.filters.map((filter) => (
-                <span key={filter}>
-                  <Check size={15} />
-                  {t(filter)}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       </section>
     </div>

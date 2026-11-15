@@ -1,49 +1,57 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   CalendarDays,
   ChevronRight,
   Globe,
-  LayoutGrid,
-  List,
   LogOut,
-  Pencil,
+  ReceiptText,
   ShieldCheck,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import type { AuthUser } from "../../../lib/auth-api";
+import { isUpcomingReservation, listCustomerReservations } from "../../../lib/reservations-api";
 import { userInitials } from "../model";
 import { localeOptions, useI18n } from "../i18n";
-import type { MenuView } from "./menu-view";
 
 export function DishMenuRow({
   icon: Icon,
   label,
   description,
+  value,
   onClick,
   className = "",
+  tone,
 }: {
   icon: LucideIcon;
   label: string;
   description?: string;
+  // Shown on the right, before the chevron (a count or the current choice).
+  value?: string;
   onClick: () => void;
   className?: string;
+  tone?: "blue" | "orange" | "green" | "red" | "violet" | "purple" | "teal";
 }) {
   return (
     <button
       type="button"
       className={`dish-account-row ${className}`.trim()}
-      aria-label={description ? `${label}: ${description}` : label}
+      aria-label={description || value ? `${label}: ${description ?? value}` : label}
       onClick={onClick}
     >
-      <span className="dish-account-icon">
-        <Icon size={23} strokeWidth={2} aria-hidden="true" />
+      <span className={`dish-account-icon ${tone ? `tone-${tone}` : ""}`.trim()}>
+        <Icon size={tone ? 19 : 23} strokeWidth={2} aria-hidden="true" />
       </span>
       <span className="dish-account-row-copy">
         <span>{label}</span>
         {description && <small>{description}</small>}
       </span>
+      {value && (
+        <span className="dish-account-row-value" aria-hidden="true">
+          {value}
+        </span>
+      )}
       <ChevronRight className="dish-account-chevron" size={22} aria-hidden="true" />
     </button>
   );
@@ -54,19 +62,30 @@ export function DishAccountMenu({
   onNavigate,
   onLogin,
   onLogout,
-  view,
-  onOpenView,
   onOpenLanguage,
+  onOpenHistory,
 }: {
   user: AuthUser | null;
   onNavigate: (target: string) => void;
   onLogin: () => void;
   onLogout?: () => void;
-  view?: MenuView;
-  onOpenView?: () => void;
   onOpenLanguage?: () => void;
+  // Table order history for the current venue or QR table.
+  onOpenHistory?: () => void;
 }) {
   const { locale, t } = useI18n();
+  const [upcoming, setUpcoming] = useState<number>();
+  const userID = user?.id;
+  useEffect(() => {
+    if (!userID) return;
+    const controller = new AbortController();
+    listCustomerReservations(controller.signal)
+      .then((items) =>
+        setUpcoming(items.filter((item) => isUpcomingReservation(item, Date.now())).length),
+      )
+      .catch(() => {});
+    return () => controller.abort();
+  }, [userID]);
   const name =
     user && ([user.first_name, user.last_name].filter(Boolean).join(" ") || t("Профиль"));
   return (
@@ -93,7 +112,7 @@ export function DishAccountMenu({
               <strong>{name}</strong>
               <small>{user.email}</small>
             </span>
-            <Pencil size={22} aria-hidden="true" />
+            <ChevronRight size={20} aria-hidden="true" />
           </button>
         ) : (
           <div className="dish-account-login">
@@ -106,51 +125,56 @@ export function DishAccountMenu({
         )}
       </section>
       {user && (
-        <section className="dish-account-card" aria-label={t("Аккаунт")}>
-          <h3>{t("Аккаунт")}</h3>
-          <DishMenuRow
-            icon={UserRound}
-            label={t("Личные данные")}
-            onClick={() => onNavigate("settings?section=profile")}
-          />
+        <section className="dish-account-card" aria-label={t("Мои брони")}>
           <DishMenuRow
             icon={CalendarDays}
             label={t("Мои брони")}
+            tone="orange"
+            value={upcoming ? String(upcoming) : undefined}
             onClick={() => onNavigate("reservations")}
           />
-          <DishMenuRow
-            icon={ShieldCheck}
-            label={t("Безопасность")}
-            onClick={() => onNavigate("settings?section=security")}
-          />
+          {onOpenHistory && (
+            <DishMenuRow
+              icon={ReceiptText}
+              label={t("История заказов")}
+              tone="green"
+              onClick={onOpenHistory}
+            />
+          )}
         </section>
       )}
-      {(onOpenLanguage || onOpenView || (user && onLogout)) && (
-        <section className="dish-account-card" aria-label={t("Настройки меню")}>
+      {(user || onOpenLanguage) && (
+        <section className="dish-account-card" aria-label={t("Настройки")}>
+          {user && (
+            <>
+              <DishMenuRow
+                icon={ShieldCheck}
+                label={t("Безопасность")}
+                tone="violet"
+                onClick={() => onNavigate("settings?section=security")}
+              />
+            </>
+          )}
           {onOpenLanguage && (
             <DishMenuRow
               icon={Globe}
-              label={t("Язык интерфейса")}
-              description={localeOptions.find((option) => option.value === locale)?.label}
+              label={t("Язык")}
+              tone="purple"
+              value={localeOptions.find((option) => option.value === locale)?.label}
               onClick={onOpenLanguage}
             />
           )}
-          {onOpenView && (
-            <DishMenuRow
-              icon={view === "list" ? List : LayoutGrid}
-              label={t("Вид меню")}
-              description={t(view === "list" ? "Список" : "Карточки")}
-              onClick={onOpenView}
-            />
-          )}
-          {user && onLogout && (
-            <DishMenuRow
-              className="dish-account-logout"
-              icon={LogOut}
-              label={t("Выйти из аккаунта")}
-              onClick={onLogout}
-            />
-          )}
+        </section>
+      )}
+      {user && onLogout && (
+        <section className="dish-account-card">
+          <DishMenuRow
+            className="dish-account-logout"
+            icon={LogOut}
+            label={t("Выйти из аккаунта")}
+            tone="red"
+            onClick={onLogout}
+          />
         </section>
       )}
     </div>
