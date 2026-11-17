@@ -33,6 +33,9 @@ import {
 import { getFloorPlan, saveFloorPlan } from "../../lib/owner-api";
 import {
   releaseTable,
+  startShift,
+  endShift,
+  assignTable,
   seatReservation,
   seatWalkIn,
   type LiveBooking,
@@ -66,6 +69,7 @@ import {
   minutesBetween,
   stateLabel,
 } from "./floor/live-side";
+import { ShiftCard, TableWaiter } from "./floor/shift-panel";
 
 const fixtureIcons: Record<FloorFixture["type"], LucideIcon> = {
   bar: Wine,
@@ -589,6 +593,37 @@ export function FloorPlan({
       t("Стол {table} свободен", { table: table.id }),
     );
   };
+  // Shifts: staff start and end their shift and take tables; managers assign anyone on shift.
+  const beginShift = () => {
+    if (!venueID || seating) return;
+    void runSeating(startShift(venueID), t("Смена началась"));
+  };
+  const finishShift = async (shiftID?: string) => {
+    if (!venueID || seating) return;
+    const shift = live.floor?.shifts.find((item) => (shiftID ? item.id === shiftID : item.mine));
+    if (
+      !(await confirm({
+        title: t("Завершить смену"),
+        description: shiftID
+          ? t("Завершить смену сотрудника {name}? Его столы останутся без официанта.", {
+              name: shift?.staff_name ?? "",
+            })
+          : t("Ваши столы останутся без официанта."),
+        confirmLabel: t("Завершить"),
+      }))
+    )
+      return;
+    void runSeating(endShift(venueID, shiftID), t("Смена завершена"));
+  };
+  const assignWaiter = (table: FloorTable, shiftID: string) => {
+    if (!venueID || seating) return;
+    void runSeating(
+      assignTable(venueID, table.id, shiftID),
+      shiftID
+        ? t("Стол {table}: официант назначен", { table: table.id })
+        : t("Стол {table}: без официанта", { table: table.id }),
+    );
+  };
   const pickedBooking = picked ? bookings.get(picked) : undefined;
   const tableState = (table: FloorTable) => liveTables.get(table.id)?.state ?? "free";
   const openTable = (table: FloorTable) => {
@@ -927,7 +962,7 @@ export function FloorPlan({
                     return view === "live" ? (
                       <button
                         key={table.id}
-                        className={`floor-table state-${state} ${isSelected ? "selected" : ""}`}
+                        className={`floor-table state-${state} ${isSelected ? "selected" : ""} ${liveTables.get(table.id)?.waiter?.mine ? "mine" : ""}`}
                         style={tableStyle(table)}
                         aria-label={`${t("Стол {number}", { number: table.id })}, ${t(stateLabel(state)).toLocaleLowerCase()}`}
                         aria-pressed={isSelected}
@@ -997,6 +1032,13 @@ export function FloorPlan({
         <aside className="floor-side">
           {view === "live" ? (
             <>
+              <ShiftCard
+                floor={live.floor}
+                busy={seating}
+                formatTime={formatTime}
+                onStart={beginShift}
+                onEnd={(shiftID) => void finishShift(shiftID)}
+              />
               {shownTable && (
                 <LiveTableCard
                   key={shownTable.id}
@@ -1011,7 +1053,14 @@ export function FloorPlan({
                   onSeatBooking={(booking) => seatBooking(booking, shownTable.id)}
                   onSeatWalkIn={(guests, name) => seatGuests(shownTable, guests, name)}
                   onRelease={() => void freeTable(shownTable)}
-                />
+                >
+                  <TableWaiter
+                    floor={live.floor}
+                    live={liveTables.get(shownTable.id)}
+                    busy={seating}
+                    onAssign={(shiftID) => assignWaiter(shownTable, shiftID)}
+                  />
+                </LiveTableCard>
               )}
               <BookingList
                 floor={live.floor}

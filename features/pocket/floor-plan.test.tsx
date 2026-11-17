@@ -4,11 +4,15 @@ import { FloorPlan } from "./floor-plan";
 import { tableCountLabel, type VenueFloor } from "./floor/floor-model";
 import { getFloorPlan, saveFloorPlan } from "../../lib/owner-api";
 import {
+  assignTable,
+  endShift,
   getLiveFloor,
   releaseTable,
   seatReservation,
   seatWalkIn,
+  startShift,
   type LiveFloor,
+  type LiveShift,
 } from "../../lib/floor-api";
 
 vi.mock("../../lib/owner-api", () => ({
@@ -21,6 +25,9 @@ vi.mock("../../lib/floor-api", () => ({
   seatReservation: vi.fn(),
   seatWalkIn: vi.fn(),
   releaseTable: vi.fn(),
+  startShift: vi.fn(),
+  endShift: vi.fn(),
+  assignTable: vi.fn(),
 }));
 
 const liveFloor = (changes: Partial<LiveFloor> = {}): LiveFloor => ({
@@ -29,6 +36,9 @@ const liveFloor = (changes: Partial<LiveFloor> = {}): LiveFloor => ({
   currency: "EUR",
   tables: [],
   bookings: [],
+  shifts: [],
+  can_start_shift: false,
+  can_manage_shifts: false,
   ...changes,
 });
 
@@ -250,5 +260,103 @@ describe("FloorPlan", () => {
     await waitFor(() => expect(seatReservation).toHaveBeenCalledWith("venue-1", "booking-1", "03"));
     expect(await screen.findAllByText("На сегодня броней больше нет")).toHaveLength(2);
     expect(notify).toHaveBeenCalledWith("Анна: стол 03");
+  });
+
+  it("lets a waiter start a shift, take a table and end the shift", async () => {
+    vi.mocked(getFloorPlan).mockResolvedValue([
+      {
+        id: "floor-1",
+        name: "1 этаж",
+        tables: [{ id: "01", seats: 2, x: 5, y: 5, state: "free" }],
+        fixtures: [],
+      },
+    ]);
+    const shift: LiveShift = {
+      id: "shift-1",
+      staff_name: "Анна",
+      role: "waiter",
+      started_at: "2026-11-12T17:30:00Z",
+      mine: true,
+      tables: [],
+    };
+    const table = { identifier: "01", seats: 2, state: "free" as const };
+    vi.mocked(getLiveFloor).mockResolvedValue(
+      liveFloor({ tables: [table], can_start_shift: true }),
+    );
+    vi.mocked(startShift).mockResolvedValue(
+      liveFloor({ tables: [table], shifts: [shift], can_start_shift: true }),
+    );
+    vi.mocked(assignTable).mockResolvedValue(
+      liveFloor({
+        tables: [{ ...table, waiter: { shift_id: "shift-1", name: "Анна", mine: true } }],
+        shifts: [{ ...shift, tables: ["01"] }],
+        can_start_shift: true,
+      }),
+    );
+    vi.mocked(endShift).mockResolvedValue(liveFloor({ tables: [table], can_start_shift: true }));
+    const notify = vi.fn();
+    render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={notify} canEdit={false} />);
+
+    expect(await screen.findByText("Начните смену, чтобы брать столы")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Начать смену" }));
+    await waitFor(() => expect(startShift).toHaveBeenCalledWith("venue-1"));
+    expect(
+      await screen.findByText("Выберите стол на плане и нажмите «Взять стол»"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Взять стол" }));
+    await waitFor(() => expect(assignTable).toHaveBeenCalledWith("venue-1", "01", "shift-1"));
+    expect(await screen.findByText("Мои столы: 01")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Снять с себя" })).toBeInTheDocument();
+    expect(document.querySelector(".floor-table.mine")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Завершить смену" }));
+    await waitFor(() => expect(endShift).toHaveBeenCalledWith("venue-1", undefined));
+    expect(await screen.findByRole("button", { name: "Начать смену" })).toBeInTheDocument();
+    expect(notify).toHaveBeenCalledWith("Смена завершена");
+  });
+
+  it("lets a manager assign tables to anyone on shift and end their shift", async () => {
+    vi.mocked(getFloorPlan).mockResolvedValue([
+      {
+        id: "floor-1",
+        name: "1 этаж",
+        tables: [{ id: "01", seats: 2, x: 5, y: 5, state: "free" }],
+        fixtures: [],
+      },
+    ]);
+    const boris: LiveShift = {
+      id: "shift-2",
+      staff_name: "Борис",
+      role: "waiter",
+      started_at: "2026-11-12T17:00:00Z",
+      mine: false,
+      tables: [],
+    };
+    const table = { identifier: "01", seats: 2, state: "free" as const };
+    vi.mocked(getLiveFloor).mockResolvedValue(
+      liveFloor({ tables: [table], shifts: [boris], can_manage_shifts: true }),
+    );
+    vi.mocked(assignTable).mockResolvedValue(
+      liveFloor({
+        tables: [{ ...table, waiter: { shift_id: "shift-2", name: "Борис", mine: false } }],
+        shifts: [{ ...boris, tables: ["01"] }],
+        can_manage_shifts: true,
+      }),
+    );
+    vi.mocked(endShift).mockResolvedValue(liveFloor({ tables: [table], can_manage_shifts: true }));
+    render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} />);
+
+    expect(await screen.findByText("Борис")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Начать смену" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Официант" }), {
+      target: { value: "shift-2" },
+    });
+    await waitFor(() => expect(assignTable).toHaveBeenCalledWith("venue-1", "01", "shift-2"));
+    expect(await screen.findByText(/Столы: 01/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Завершить" }));
+    await waitFor(() => expect(endShift).toHaveBeenCalledWith("venue-1", "shift-2"));
+    expect(await screen.findByText("Других сотрудников на смене нет")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Armchair, CalendarClock, Minus, Plus, ReceiptText, ShoppingBag } from "lucide-react";
 import type { LiveBooking, LiveFloor, LiveTable } from "../../../lib/floor-api";
 import { useI18n } from "../i18n";
@@ -140,6 +140,7 @@ export function LiveTableCard({
   onSeatBooking,
   onSeatWalkIn,
   onRelease,
+  children,
 }: {
   table: FloorTable;
   floorName: string;
@@ -152,6 +153,8 @@ export function LiveTableCard({
   onSeatBooking: (booking: LiveBooking) => void;
   onSeatWalkIn: (guests: number, guestName: string) => void;
   onRelease: () => void;
+  // Shown under the header: who serves the table.
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
   const [guests, setGuests] = useState(Math.min(2, table.seats));
@@ -170,6 +173,7 @@ export function LiveTableCard({
         </div>
         <span className={`floor-state state-${state}`}>{t(stateLabel(state))}</span>
       </header>
+      {children}
 
       {party && (
         <dl>

@@ -18,6 +18,18 @@ export type LiveTable = {
   party?: LiveParty;
   bill?: LiveBill;
   next_reservation_id?: string;
+  waiter?: LiveWaiter;
+};
+// The staff member serving a table on their current shift.
+export type LiveWaiter = { shift_id: string; name: string; mine: boolean };
+// An open shift at the venue with the tables assigned to it.
+export type LiveShift = {
+  id: string;
+  staff_name: string;
+  role: string;
+  started_at: string;
+  mine: boolean;
+  tables: string[];
 };
 export type LiveBooking = {
   id: string;
@@ -37,6 +49,9 @@ export type LiveFloor = {
   currency: string;
   tables: LiveTable[];
   bookings: LiveBooking[];
+  shifts: LiveShift[];
+  can_start_shift: boolean;
+  can_manage_shifts: boolean;
 };
 
 const floorPath = (venueID: string, suffix = "") => `/venues/${venueID}/floor${suffix}`;
@@ -62,3 +77,14 @@ export const seatWalkIn = (
 // Frees a table after its party left.
 export const releaseTable = (venueID: string, tableIdentifier: string) =>
   post(floorPath(venueID, "/release"), { table_identifier: tableIdentifier });
+
+// Opens the caller's shift.
+export const startShift = (venueID: string) => post(floorPath(venueID, "/shift/start"), {});
+
+// Ends the caller's shift, or a colleague's one (managers and the owner).
+export const endShift = (venueID: string, shiftID = "") =>
+  post(floorPath(venueID, "/shift/end"), { shift_id: shiftID });
+
+// Gives a table to an open shift; an empty shift takes the table's waiter away.
+export const assignTable = (venueID: string, tableIdentifier: string, shiftID: string) =>
+  post(floorPath(venueID, "/assign"), { table_identifier: tableIdentifier, shift_id: shiftID });

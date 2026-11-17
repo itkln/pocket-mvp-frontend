@@ -663,6 +663,90 @@
   width: 100%;
 }
 
+/* Live: shifts and who serves a table. */
+.floor-page .floor-table.mine .floor-table-top::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.floor-shift > header {
+  margin-bottom: 12px;
+}
+.floor-shift h3 {
+  margin: 16px 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.floor-shift-tables {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #f7f7f8;
+  font-weight: 600;
+}
+.floor-shift ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.floor-shift li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.floor-shift li > svg {
+  flex: none;
+  color: var(--muted);
+}
+.floor-shift li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.floor-shift li small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.floor-waiter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.floor-waiter > span {
+  color: var(--muted);
+}
+.floor-waiter > strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+.floor-waiter select {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
 /* Live: the selected table. */
 .floor-state {
   flex: none;
