@@ -3810,6 +3810,74 @@
   border-radius: inherit;
   background: var(--accent);
 }
+/* Analytics: revenue by day as bars, the tallest day full height. */
+.analytics-error {
+  margin: 0 0 16px;
+  color: var(--danger, #b42318);
+}
+.analytics-days {
+  margin-bottom: 16px;
+  padding: 20px;
+}
+.analytics-bars {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 180px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.analytics-bars > li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.analytics-bar {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 44px;
+  border-radius: 8px;
+  background: #f1f4f6;
+}
+.analytics-bar > i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 8px;
+  background: var(--accent);
+}
+.analytics-bars small {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.analytics-bars .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* A month labels every fifth day. */
+.analytics-bars.dense {
+  gap: 3px;
+}
+.analytics-bars.dense small {
+  overflow: visible;
+}
+.analytics-bars.dense > li:not(:nth-child(5n + 1)) small {
+  visibility: hidden;
+}
 @media (max-width: 1100px) {
   .analytics-grid {
     grid-template-columns: 1fr;

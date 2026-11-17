@@ -46,7 +46,7 @@ export function OwnerOverview({
         <StatCard
           title={t("Выручка сегодня")}
           value={<CountUp value={(dashboard?.revenue_minor ?? 0) / 100} format={money} />}
-          caption={t("Оплаченные заказы")}
+          caption={t("Оплаты за вычетом возвратов")}
           onClick={() => onNavigate("payments")}
         />
         <StatCard

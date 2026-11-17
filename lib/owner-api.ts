@@ -41,7 +41,9 @@ export type VenueInput = {
 };
 
 export type OwnerDashboard = {
+  // Money received today (the venue's local day): payments minus their refunds.
   revenue_minor: number;
+  refunded_minor: number;
   orders_today: number;
   average_order_minor: number;
   active_tables: number;
@@ -209,6 +211,33 @@ export const updateOwnerVenue = async (id: string, input: VenueInput) =>
   ).venue;
 export const deleteOwnerVenue = async (id: string) =>
   apiRequest<void>(venuePath(id), { method: "DELETE" });
+// A report over the venue's local days ending today.
+export type AnalyticsPeriod = "today" | "7d" | "30d";
+export type OwnerAnalytics = {
+  period: AnalyticsPeriod;
+  from: string;
+  to: string;
+  timezone: string;
+  currency: string;
+  paid_minor: number;
+  refunded_minor: number;
+  revenue_minor: number;
+  payments: number;
+  average_check_minor: number;
+  orders: number;
+  cancelled_orders: number;
+  days: Array<{ date: string; revenue_minor: number; orders: number }>;
+  channels: Array<{ channel: string; orders: number; total_minor: number }>;
+  popular: Array<{ menu_item_id?: string; name: string; quantity: number; total_minor: number }>;
+};
+
+export const getOwnerAnalytics = async (id: string, period: AnalyticsPeriod) =>
+  (
+    await apiRequest<{ analytics: OwnerAnalytics }>(
+      venuePath(id, `/analytics?period=${encodeURIComponent(period)}`),
+    )
+  ).analytics;
+
 export const getOwnerDashboard = async (id: string) =>
   (await apiRequest<{ dashboard: OwnerDashboard }>(venuePath(id, "/dashboard"))).dashboard;
 export const listCategories = async (id: string) =>
