@@ -6,7 +6,8 @@ import type { OwnerOrder } from "../lib/owner-api";
 import { type AppNotification } from "../features/pocket/navigation";
 
 export function useAppShell(scope?: string) {
-  const [toast, setToast] = useState("");
+  // An error toast is announced as an alert and drawn with a warning icon, not the success check.
+  const [toast, setToast] = useState<{ message: string; tone: "info" | "error" } | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [mobileNav, setMobileNav] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -31,13 +32,17 @@ export function useAppShell(scope?: string) {
     });
   };
 
-  const notify = useCallback((message: string) => {
-    setToast(message);
+  const show = useCallback((message: string, tone: "info" | "error") => {
+    const next = { message, tone };
+    setToast(next);
     setNotifications((current) =>
       [{ id: Date.now(), message, createdAt: Date.now(), read: false }, ...current].slice(0, 20),
     );
-    window.setTimeout(() => setToast(""), 2400);
+    // A newer toast is not hidden by an older one's timer.
+    window.setTimeout(() => setToast((current) => (current === next ? null : current)), 2400);
   }, []);
+  const notify = useCallback((message: string) => show(message, "info"), [show]);
+  const notifyError = useCallback((message: string) => show(message, "error"), [show]);
 
   const notifyOrders = useCallback(
     (orders: OwnerOrder[]) => {
@@ -90,6 +95,7 @@ export function useAppShell(scope?: string) {
     setMobileNav,
     toggleSidebar,
     notify,
+    notifyError,
     markNotificationsRead,
     clearNotifications,
   };

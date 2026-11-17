@@ -19,11 +19,14 @@ export default function AuthPage({
   product = "vendor",
   returnTo,
   embedded = false,
+  unavailable = false,
 }: {
   mode: AuthMode;
   product?: PocketProduct;
   returnTo?: string;
   embedded?: boolean;
+  // The app sent the user here because the server did not answer, not because they signed out.
+  unavailable?: boolean;
 }) {
   const Container = embedded ? "div" : "main";
   const Heading = embedded ? "h2" : "h1";
@@ -41,7 +44,9 @@ export default function AuthPage({
       : `/${locale}/${screen}${destination !== `/${locale}` ? `?returnTo=${encodeURIComponent(destination)}` : ""}`;
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    unavailable ? "Сервер временно недоступен. Попробуйте еще раз" : "",
+  );
   const [submitting, setSubmitting] = useState(false);
   const isDish = product === "dish";
   // Dish keeps the main button quiet until every required field is filled in.

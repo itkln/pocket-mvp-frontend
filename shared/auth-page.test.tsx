@@ -203,4 +203,13 @@ describe("AuthPage", () => {
       "/sk/forgot-password",
     );
   });
+
+  it("says the server is unavailable when the app could not check the session", () => {
+    render(
+      <I18nProvider initialLocale="en">
+        <AuthPage mode="login" unavailable />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("The server is temporarily unavailable");
+  });
 });

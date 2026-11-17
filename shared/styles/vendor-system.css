@@ -36,6 +36,12 @@
     padding: 8px 16px 32px;
   }
 }
+/* Phones have the fixed bottom navigation: the end of every page must scroll clear of it. */
+@media (max-width: 640px) {
+  .vendor-shell .page-area {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
 
 .vendor-shell .page-header {
   align-items: center;
@@ -1095,4 +1101,13 @@ button.vendor-stat-card:hover,
   .vendor-shell .opening-hours-closed {
     grid-column: 1 / -1;
   }
+}
+
+/* Failed actions: the same toast, in the error colours, so it never reads as a success. */
+.vendor-shell .toast.toast-error {
+  background: #fff0f0;
+  color: #8f2f37;
+}
+.vendor-shell .toast.toast-error svg {
+  color: #c4434c;
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter, useSelectedLayoutSegments } from "next/navigation";
-import { BellRing, CheckCircle2, Plus, Store, X } from "lucide-react";
+import { BellRing, CheckCircle2, CircleAlert, Plus, Store, X } from "lucide-react";
 import { AuthAPIError, getCurrentUser, logout, type AuthUser } from "../lib/auth-api";
 import {
   createOwnerVenue,
@@ -179,7 +179,7 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
       shell.setMobileNav(false);
       shell.notify(`${newVenue.name} добавлено`);
     } catch (caught) {
-      shell.notify(errorMessage(caught, "Не удалось добавить заведение"));
+      shell.notifyError(errorMessage(caught, "Не удалось добавить заведение"));
       throw caught;
     }
   };
@@ -270,7 +270,7 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
         ordersOnly={role === "staff"}
         withMenu={role === "staff" && canManageVenueSpace(venue)}
         venueID={venue?.id}
-        onError={shell.notify}
+        onError={shell.notifyError}
         onArrivals={shell.notifyOrders}
       >
         <div
@@ -365,9 +365,16 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
             </aside>
           )}
           {shell.toast && (
-            <div className="toast">
-              <CheckCircle2 size={18} />
-              {t(shell.toast)}
+            <div
+              className={shell.toast.tone === "error" ? "toast toast-error" : "toast"}
+              role={shell.toast.tone === "error" ? "alert" : "status"}
+            >
+              {shell.toast.tone === "error" ? (
+                <CircleAlert size={18} />
+              ) : (
+                <CheckCircle2 size={18} />
+              )}
+              {t(shell.toast.message)}
             </div>
           )}
           {modal === "venue" && (

@@ -1892,4 +1892,10 @@ export const vendorTranslations: TranslationRow[] = [
     "Передзамовлення оплачене. Спершу оформіть повернення",
     "Predobjednávka je zaplatená. Najprv vráťte platbu",
   ],
+  [
+    "Заказ уже изменил другой сотрудник. Показан текущий статус",
+    "Another staff member has already changed this order. Its current status is shown",
+    "Замовлення вже змінив інший співробітник. Показано поточний статус",
+    "Objednávku už zmenil iný zamestnanec. Zobrazuje sa jej aktuálny stav",
+  ],
 ];
