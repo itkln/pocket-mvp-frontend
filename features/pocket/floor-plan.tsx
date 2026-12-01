@@ -10,8 +10,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
+  Armchair,
   Building2,
+  CalendarClock,
+  SlidersHorizontal,
+  UsersRound,
   ChevronDown,
+  ChevronRight,
   Circle,
   DoorOpen,
   Magnet,
@@ -65,34 +70,27 @@ import { useLiveFloor } from "./floor/use-live-floor";
 import {
   BookingList,
   LiveTableCard,
+  PanelPane,
   durationLabel,
   minutesBetween,
   stateLabel,
 } from "./floor/live-side";
 import { ShiftCard, TableWaiter } from "./floor/shift-panel";
+import { AddMenu, type AddKind } from "./floor/add-menu";
+import { FixtureToolbar, TableToolbar } from "./floor/selection-toolbar";
+import { TableMenu } from "./floor/table-menu";
 
 const fixtureIcons: Record<FloorFixture["type"], LucideIcon> = {
   bar: Wine,
   window: PanelsTopLeft,
   entrance: DoorOpen,
 };
-type PaletteItem = {
-  kind: "table" | "round" | FloorFixture["type"];
-  label: string;
-  icon: LucideIcon;
-};
-const palette: PaletteItem[] = [
-  { kind: "table", label: "Стол", icon: Square },
-  { kind: "round", label: "Круглый стол", icon: Circle },
-  { kind: "bar", label: "Бар", icon: Wine },
-  { kind: "window", label: "Окно", icon: PanelsTopLeft },
-  { kind: "entrance", label: "Вход", icon: DoorOpen },
-];
 const historyLimit = 50;
 // Ids of floors and fixtures the user adds; only called from event handlers.
 const newId = (prefix: string) => `${prefix}-${Date.now()}`;
 
 type FloorView = "live" | "edit";
+type LiveTab = "table" | "bookings" | "shift";
 
 // The venue floor. "Зал" is the working view: who sits where, today's bookings, seating guests.
 // "Редактор" arranges tables, fixtures and floors and gives every table its QR code; it saves by
@@ -118,6 +116,14 @@ export function FloorPlan({
   const [floors, setFloors] = useState<VenueFloor[]>(initialFloors);
   const [activeFloorId, setActiveFloorId] = useState(initialFloors[0].id);
   const [selected, setSelected] = useState<FloorSelection>(null);
+  // On a wide screen the side panel floats over the canvas and can be hidden to see the whole
+  // floor. Phones stack it under the plan and never hide it. A narrow desktop starts with the
+  // whole floor in view.
+  const [panelOpen, setPanelOpen] = useState(
+    () =>
+      typeof window === "undefined" ||
+      !window.matchMedia?.("(min-width: 901px) and (max-width: 1280px)").matches,
+  );
   const [dragging, setDragging] = useState<FloorSelection>(null);
   const [zoom, setZoom] = useState(100);
   const [snap, setSnap] = useState(true);
@@ -128,6 +134,10 @@ export function FloorPlan({
   const [saving, setSaving] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [seating, setSeating] = useState(false);
+  // The live table whose action menu is open next to it on the plan.
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  // The live panel shows one thing at a time: the table, today's bookings or the shift.
+  const [liveTab, setLiveTab] = useState<LiveTab>("table");
   const draggingRef = useRef<FloorDragState | null>(null);
   const dirtyRef = useRef(false);
   const revisionRef = useRef(0);
@@ -271,6 +281,7 @@ export function FloorPlan({
 
   const switchFloor = (floor: VenueFloor) => {
     setActiveFloorId(floor.id);
+    setMenuFor(null);
     setSelected(
       floor.tables[0]
         ? { kind: "table", id: floor.tables[0].id }
@@ -546,6 +557,7 @@ export function FloorPlan({
     setView(next);
     if (selected?.kind === "fixture") setSelected(null);
     setPicked(null);
+    setMenuFor(null);
   };
 
   // Live floor: seating and freeing tables. Every action answers with the new floor.
@@ -554,6 +566,7 @@ export function FloorPlan({
     try {
       live.apply(await action);
       setPicked(null);
+      setMenuFor(null);
       notify(done);
     } catch (error) {
       notify(errorMessage(error, "Не удалось выполнить действие"));
@@ -627,9 +640,36 @@ export function FloorPlan({
   const pickedBooking = picked ? bookings.get(picked) : undefined;
   const tableState = (table: FloorTable) => liveTables.get(table.id)?.state ?? "free";
   const openTable = (table: FloorTable) => {
-    if (pickedBooking) seatBooking(pickedBooking, table.id);
-    else setSelected({ kind: "table", id: table.id });
+    if (pickedBooking) {
+      seatBooking(pickedBooking, table.id);
+      return;
+    }
+    setSelected({ kind: "table", id: table.id });
+    setLiveTab("table");
+    setMenuFor((current) => (current === table.id ? null : table.id));
   };
+  // Opens the side panel on the table card; `focus` picks a field in it (the walk-in form).
+  const showTableCard = (focus?: string) => {
+    setMenuFor(null);
+    setPanelOpen(true);
+    setLiveTab("table");
+    window.setTimeout(() => {
+      const card = document.querySelector<HTMLElement>(".floor-table-card");
+      card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (focus) card?.querySelector<HTMLElement>(focus)?.focus();
+    }, 0);
+  };
+  const liveTabs: Array<{ id: LiveTab; label: string; icon: LucideIcon; count?: number }> = [
+    { id: "table", label: "Стол", icon: Armchair },
+    { id: "bookings", label: "Брони", icon: CalendarClock, count: live.floor?.bookings.length },
+    { id: "shift", label: "Смена", icon: UsersRound, count: live.floor?.shifts.length },
+  ];
+  const openPanel = (tab?: LiveTab) => {
+    if (tab) setLiveTab(tab);
+    setPanelOpen(true);
+  };
+  const closeMenu = useCallback(() => setMenuFor(null), []);
+  const menuTable = menuFor ? activeFloor.tables.find((table) => table.id === menuFor) : undefined;
   const tableCaption = (table: FloorTable) => {
     const state = liveTables.get(table.id);
     if (view === "live" && state?.party) {
@@ -664,49 +704,20 @@ export function FloorPlan({
       : t("Изменения сохранены");
   const guide = view === "edit" && selectedTable ? tableGeometry(selectedTable) : null;
   const stageStyle = { "--floor-scale": zoom / 100 } as CSSProperties;
-  const addToPlan = (item: PaletteItem["kind"]) => {
+  const addToPlan = (item: AddKind) => {
     if (item === "table") addTable();
     else if (item === "round") addTable("round");
     else addFixture(item);
   };
 
   return (
-    <div className={`floor-page view-${view}`}>
+    <div className={`floor-page view-${view} ${panelOpen ? "" : "panel-closed"}`}>
       <PageHeader
         title={t(canEdit ? "План зала" : "Зал")}
         subtitle={venueName}
         actions={
           canEdit && (
             <>
-              {view === "edit" && (
-                <>
-                  <span className={`floor-save-state ${dirty || saving ? "pending" : ""}`}>
-                    {saveState}
-                  </span>
-                  <div className="floor-history">
-                    <button
-                      type="button"
-                      className="floor-icon-btn"
-                      aria-label={t("Отменить")}
-                      title={t("Отменить")}
-                      disabled={!history.undo}
-                      onClick={() => travel("undo")}
-                    >
-                      <Undo2 size={19} />
-                    </button>
-                    <button
-                      type="button"
-                      className="floor-icon-btn"
-                      aria-label={t("Повторить")}
-                      title={t("Повторить")}
-                      disabled={!history.redo}
-                      onClick={() => travel("redo")}
-                    >
-                      <Redo2 size={19} />
-                    </button>
-                  </div>
-                </>
-              )}
               <button
                 type="button"
                 className="floor-btn white"
@@ -850,21 +861,6 @@ export function FloorPlan({
                 </button>
               </p>
             )}
-            {view === "edit" && !loading && (
-              <div
-                className="floor-overlay bottom-right floor-palette"
-                role="group"
-                aria-label={t("Элементы зала")}
-              >
-                <span>{t("Добавить")}</span>
-                {palette.map(({ kind, label, icon: Icon }) => (
-                  <button type="button" key={kind} onClick={() => addToPlan(kind)}>
-                    <Icon size={19} />
-                    {t(label)}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className="floor-overlay bottom-left floor-key">
               {view === "live" ? (
                 <>
@@ -880,17 +876,54 @@ export function FloorPlan({
                     <i className="reserved" />
                     {t("Бронь")} · {floorCount("reserved")}
                   </span>
+                  <span className="floor-key-guests">
+                    {t("Гостей в зале: {count}", { count: guestsIn })} · {occupancy}%
+                  </span>
                 </>
               ) : (
-                <button
-                  type="button"
-                  className="floor-snap"
-                  aria-pressed={snap}
-                  onClick={() => setSnap((value) => !value)}
-                >
-                  <Magnet size={17} />
-                  {t("Привязка к сетке")}
-                </button>
+                <>
+                  {!loading && <AddMenu onAdd={addToPlan} />}
+                  <span className="floor-history">
+                    <button
+                      type="button"
+                      className="floor-icon-btn"
+                      aria-label={t("Отменить")}
+                      title={t("Отменить")}
+                      disabled={!history.undo}
+                      onClick={() => travel("undo")}
+                    >
+                      <Undo2 size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="floor-icon-btn"
+                      aria-label={t("Повторить")}
+                      title={t("Повторить")}
+                      disabled={!history.redo}
+                      onClick={() => travel("redo")}
+                    >
+                      <Redo2 size={18} />
+                    </button>
+                  </span>
+                  <span
+                    className={`floor-save-state ${dirty || saving ? "pending" : ""}`}
+                    role="status"
+                    title={saveState}
+                  >
+                    {saveState}
+                  </span>
+                  <i className="floor-key-divider" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="floor-snap"
+                    aria-pressed={snap}
+                    title={t("Привязка к сетке")}
+                    onClick={() => setSnap((value) => !value)}
+                  >
+                    <Magnet size={17} />
+                    {t("Привязка к сетке")}
+                  </button>
+                </>
               )}
             </div>
             <div className="floor-stage">
@@ -899,6 +932,12 @@ export function FloorPlan({
                 onPointerMove={moveDraggedObject}
                 onPointerUp={stopDragging}
                 onPointerCancel={stopDragging}
+                onClick={(event) => {
+                  // A click on the empty plan closes the menu or drops the selection.
+                  if (event.target !== event.currentTarget) return;
+                  if (view === "live") setMenuFor(null);
+                  else setSelected(null);
+                }}
               >
                 {guide && selectedTable && (
                   <>
@@ -1000,6 +1039,44 @@ export function FloorPlan({
                       </button>
                     );
                   })}
+                {view === "edit" && !loading && !dragging && selectedTable && (
+                  <TableToolbar
+                    table={selectedTable}
+                    onSeats={(seats) =>
+                      saveTableInfo(selectedTable, selectedTable.id, seats, selectedTable.shape)
+                    }
+                    onShape={(shape) =>
+                      saveTableInfo(selectedTable, selectedTable.id, selectedTable.seats, shape)
+                    }
+                    onDuplicate={() => duplicateTable(selectedTable)}
+                    onDelete={() => void removeTable(selectedTable)}
+                  />
+                )}
+                {view === "edit" && !loading && !dragging && selectedFixture && (
+                  <FixtureToolbar
+                    fixture={selectedFixture}
+                    onRotate={(rotation) => updateFixture(selectedFixture.id, { rotation })}
+                    onDelete={() => void removeFixture(selectedFixture)}
+                  />
+                )}
+                {view === "live" && menuTable && !pickedBooking && (
+                  <TableMenu
+                    key={menuTable.id}
+                    table={menuTable}
+                    live={liveTables.get(menuTable.id)}
+                    booking={bookings.get(liveTables.get(menuTable.id)?.next_reservation_id ?? "")}
+                    now={live.now}
+                    currency={live.floor?.currency ?? "EUR"}
+                    busy={seating}
+                    formatTime={formatTime}
+                    onClose={closeMenu}
+                    onSeatBooking={(booking) => seatBooking(booking, menuTable.id)}
+                    onSeatWalkIn={() => showTableCard(".floor-walk-in input")}
+                    onBill={() => showTableCard()}
+                    onRelease={() => void freeTable(menuTable)}
+                    onDetails={() => showTableCard()}
+                  />
+                )}
                 {loading ? (
                   <div className="floor-empty loading">
                     <RefreshCw size={26} />
@@ -1030,56 +1107,89 @@ export function FloorPlan({
           </div>
         </section>
         <aside className="floor-side">
+          <header className="floor-side-head">
+            {view === "live" ? (
+              <div className="floor-side-tabs" role="tablist" aria-label={t("Панель зала")}>
+                {liveTabs.map(({ id, label, count }) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    key={id}
+                    aria-selected={liveTab === id}
+                    onClick={() => setLiveTab(id)}
+                  >
+                    {t(label)}
+                    {count ? <b>{count}</b> : null}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div>
+                <strong>{t("Свойства")}</strong>
+                <small>{activeFloor.name}</small>
+              </div>
+            )}
+          </header>
           {view === "live" ? (
             <>
-              <ShiftCard
-                floor={live.floor}
-                busy={seating}
-                formatTime={formatTime}
-                onStart={beginShift}
-                onEnd={(shiftID) => void finishShift(shiftID)}
-              />
-              {shownTable && (
-                <LiveTableCard
-                  key={shownTable.id}
-                  table={shownTable}
-                  floorName={activeFloor.name}
-                  live={liveTables.get(shownTable.id)}
-                  booking={bookings.get(liveTables.get(shownTable.id)?.next_reservation_id ?? "")}
+              {liveTab === "table" &&
+                (shownTable ? (
+                  <LiveTableCard
+                    key={shownTable.id}
+                    table={shownTable}
+                    floorName={activeFloor.name}
+                    live={liveTables.get(shownTable.id)}
+                    booking={bookings.get(liveTables.get(shownTable.id)?.next_reservation_id ?? "")}
+                    now={live.now}
+                    currency={live.floor?.currency ?? "EUR"}
+                    busy={seating}
+                    formatTime={formatTime}
+                    onSeatBooking={(booking) => seatBooking(booking, shownTable.id)}
+                    onSeatWalkIn={(guests, name) => seatGuests(shownTable, guests, name)}
+                    onRelease={() => void freeTable(shownTable)}
+                  >
+                    <TableWaiter
+                      floor={live.floor}
+                      live={liveTables.get(shownTable.id)}
+                      busy={seating}
+                      onAssign={(shiftID) => assignWaiter(shownTable, shiftID)}
+                    />
+                  </LiveTableCard>
+                ) : (
+                  <PanelPane>
+                    <p className="floor-side-note">{t("Выберите стол на плане")}</p>
+                  </PanelPane>
+                ))}
+              {liveTab === "bookings" && (
+                <BookingList
+                  floor={live.floor}
                   now={live.now}
-                  currency={live.floor?.currency ?? "EUR"}
+                  picked={picked}
                   busy={seating}
                   formatTime={formatTime}
-                  onSeatBooking={(booking) => seatBooking(booking, shownTable.id)}
-                  onSeatWalkIn={(guests, name) => seatGuests(shownTable, guests, name)}
-                  onRelease={() => void freeTable(shownTable)}
-                >
-                  <TableWaiter
-                    floor={live.floor}
-                    live={liveTables.get(shownTable.id)}
-                    busy={seating}
-                    onAssign={(shiftID) => assignWaiter(shownTable, shiftID)}
-                  />
-                </LiveTableCard>
+                  onSeat={(booking) => seatBooking(booking)}
+                  onPick={setPicked}
+                />
               )}
-              <BookingList
-                floor={live.floor}
-                now={live.now}
-                picked={picked}
-                busy={seating}
-                formatTime={formatTime}
-                onSeat={(booking) => seatBooking(booking)}
-                onPick={setPicked}
-              />
+              {liveTab === "shift" && (
+                <ShiftCard
+                  floor={live.floor}
+                  now={live.now}
+                  busy={seating}
+                  formatTime={formatTime}
+                  onStart={beginShift}
+                  onEnd={(shiftID) => void finishShift(shiftID)}
+                />
+              )}
             </>
           ) : loading ? (
-            <section className="floor-card floor-card-note">
+            <section className="floor-card floor-card-note floor-pane-body">
               <RefreshCw size={24} className="floor-spin" />
               <h2>{t("Загружаем")}</h2>
               <p>{t("Получаем сохраненную расстановку.")}</p>
             </section>
           ) : (
-            <>
+            <div className="floor-pane-body">
               {shownTable && (
                 <OwnerTableEditor
                   key={`${activeFloor.id}-${shownTable.id}`}
@@ -1190,7 +1300,7 @@ export function FloorPlan({
                 </header>
                 {activeFloor.tables.length + activeFloor.fixtures.length === 0 ? (
                   <p className="floor-side-note">
-                    {t("Добавьте первый стол с панели «Добавить» на плане.")}
+                    {t("Добавьте первый стол кнопкой «Добавить» внизу плана.")}
                   </p>
                 ) : (
                   <div className="floor-layers">
@@ -1225,10 +1335,49 @@ export function FloorPlan({
                   </div>
                 )}
               </section>
-            </>
+            </div>
           )}
         </aside>
       </div>
+      {/* The handle on the panel's left edge hides it; the closed panel stays as a slim rail of
+          its tabs, and the handle moves to the rail. */}
+      <button
+        type="button"
+        className="floor-panel-handle"
+        aria-label={t(panelOpen ? "Скрыть панель" : "Показать панель")}
+        title={t(panelOpen ? "Скрыть панель" : "Показать панель")}
+        aria-expanded={panelOpen}
+        onClick={() => setPanelOpen((open) => !open)}
+      >
+        <ChevronRight size={16} strokeWidth={2.4} />
+      </button>
+      {!panelOpen && (
+        <nav className="floor-rail" aria-label={t("Панель зала")}>
+          {view === "live" ? (
+            liveTabs.map(({ id, label, icon: Icon, count }) => (
+              <button
+                type="button"
+                key={id}
+                aria-label={t(label)}
+                title={t(label)}
+                onClick={() => openPanel(id)}
+              >
+                <Icon size={20} />
+                {count ? <b>{count}</b> : null}
+              </button>
+            ))
+          ) : (
+            <button
+              type="button"
+              aria-label={t("Свойства")}
+              title={t("Свойства")}
+              onClick={() => openPanel()}
+            >
+              <SlidersHorizontal size={20} />
+            </button>
+          )}
+        </nav>
+      )}
       {showQrCodes && (
         <QrCodesDialog
           venueID={venueID}

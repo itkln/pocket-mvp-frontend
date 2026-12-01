@@ -1,6 +1,7 @@
 /* Floor screen: the live floor ("Зал") and the plan editor ("Редактор") share one board.
-   One white block holds the stats and the canvas; floors, zoom, the legend and the "add" palette
-   float over the canvas; the side column is a stack of white cards.
+   On a wide screen the canvas fills the whole window behind the menu and the top bar, and
+   everything else floats over it: the view switch, floors, zoom, the legend with the "add" menu
+   and the side panel. On a phone the stats, the canvas and the side cards stack.
    Table states: free is white, occupied is the accent, reserved is gold. */
 .floor-page {
   --floor-free-line: #d5dde4;
@@ -11,6 +12,8 @@
   --floor-soft: #f3f4f5;
   --floor-soft-hover: #e9ebee;
   --floor-float: 0 1px 4px rgba(23, 33, 43, 0.08);
+  /* Blocks floating over the full-screen canvas. */
+  --floor-lift: 0 8px 28px rgba(23, 33, 43, 0.1);
 }
 .floor-page button {
   font: inherit;
@@ -237,10 +240,6 @@
   bottom: 16px;
   left: 16px;
 }
-.floor-overlay.bottom-right {
-  right: 16px;
-  bottom: 16px;
-}
 .floor-tabs {
   display: flex;
   gap: 4px;
@@ -306,45 +305,6 @@
   font-size: 14px;
   font-weight: 600;
 }
-.floor-palette {
-  gap: 2px;
-  max-width: calc(100% - 232px);
-  padding: 4px;
-  overflow-x: auto;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
-  scrollbar-width: none;
-}
-.floor-palette > span {
-  margin: 0 8px 0 12px;
-  color: #8b97a1;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-.floor-palette button {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.floor-palette button svg {
-  color: #52616d;
-}
-.floor-palette button:hover {
-  background: #f2f7fa;
-  color: var(--accent);
-}
 .floor-key {
   gap: 16px;
   min-height: 44px;
@@ -375,6 +335,31 @@
 .floor-key i.reserved {
   border-color: var(--floor-reserved);
   background: var(--floor-reserved-soft);
+}
+.floor-key .floor-history {
+  gap: 2px;
+  margin-left: -10px;
+}
+.floor-key .floor-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: transparent;
+}
+.floor-key .floor-icon-btn:not(:disabled):hover {
+  background: var(--floor-soft);
+}
+.floor-key .floor-key-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  border: 0;
+  border-radius: 0;
+  background: #e3e7eb;
+}
+.floor-key-guests {
+  padding-left: 16px;
+  border-left: 1px solid #e3e7eb;
 }
 .floor-snap {
   display: flex;
@@ -611,6 +596,366 @@
   animation: floor-spin 1s linear infinite;
 }
 
+/* Editor: one "add" button at the start of the bottom bar; its menu opens upwards. */
+.floor-key:has(.floor-add) {
+  padding-left: 6px;
+}
+.floor-add {
+  position: relative;
+}
+.floor-add-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.floor-add-trigger:hover,
+.floor-add-trigger[aria-expanded="true"] {
+  background: var(--accent-strong);
+}
+.floor-add-menu {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 14px);
+  left: -6px;
+  display: grid;
+  gap: 2px;
+  width: 264px;
+  padding: 8px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(23, 33, 43, 0.18);
+}
+.floor-add-menu button {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+}
+.floor-add-menu button:hover {
+  background: #f3f4f5;
+}
+.floor-key .floor-add-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #f3f4f5;
+  color: #52616d;
+}
+.floor-add-menu button:hover .floor-add-icon {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.floor-add-menu b {
+  font-weight: 600;
+}
+.floor-add-menu small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Editor: quick edits above the selected item. It lives in the scaled canvas and scales back. */
+.floor-toolbar {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(23, 33, 43, 0.16);
+  white-space: nowrap;
+  transform: translate(-50%, -100%) scale(calc(1 / var(--floor-scale)));
+  transform-origin: 50% 100%;
+}
+.floor-toolbar.below {
+  transform: translate(-50%, 0) scale(calc(1 / var(--floor-scale)));
+  transform-origin: 50% 0;
+}
+.floor-toolbar button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #52616d;
+}
+.floor-toolbar button:hover:not(:disabled) {
+  background: #f3f4f5;
+  color: var(--ink);
+}
+.floor-toolbar button:disabled {
+  opacity: 0.4;
+}
+.floor-toolbar button.danger {
+  color: #b54834;
+}
+.floor-toolbar button.danger:hover {
+  background: #fff0ed;
+  color: #b54834;
+}
+.floor-toolbar output {
+  min-width: 64px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.floor-toolbar i {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: #e3e7eb;
+}
+
+/* Live: the actions of a table, next to it on the plan. */
+.floor-table-menu {
+  position: absolute;
+  z-index: 7;
+  width: 300px;
+  padding: 8px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(23, 33, 43, 0.18);
+  transform: scale(calc(1 / var(--floor-scale)));
+  transform-origin: left top;
+}
+.floor-table-menu.flip {
+  transform-origin: right top;
+}
+.floor-table-menu.low {
+  transform-origin: left bottom;
+}
+.floor-table-menu.flip.low {
+  transform-origin: right bottom;
+}
+.floor-table-menu > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 8px 6px 12px 10px;
+  border-bottom: 1px solid #ececec;
+}
+.floor-table-menu > header > div {
+  flex: 1;
+  min-width: 0;
+}
+.floor-table-menu-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.floor-table-menu-title strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+.floor-table-menu-title .floor-state {
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.floor-table-menu-sub {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floor-table-menu > header button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #52616d;
+}
+.floor-table-menu > header button:hover {
+  background: #f3f4f5;
+}
+.floor-table-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.floor-table-menu > button:hover:not(:disabled) {
+  background: #f3f4f5;
+}
+.floor-table-menu > button:disabled {
+  opacity: 0.5;
+}
+.floor-table-menu-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #f3f4f5;
+  color: #52616d;
+}
+.floor-table-menu-label {
+  flex: 1;
+  min-width: 0;
+}
+.floor-table-menu small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.floor-table-menu > button.primary {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.floor-table-menu > button.primary:hover:not(:disabled) {
+  background: #dcf0fa;
+}
+.floor-table-menu > button.primary .floor-table-menu-icon {
+  background: var(--accent);
+  color: #fff;
+}
+.floor-table-menu > button.primary small {
+  color: var(--accent-strong);
+}
+.floor-table-menu > button.danger {
+  color: #b54834;
+}
+.floor-table-menu > button.danger:hover:not(:disabled) {
+  background: #fff0ed;
+}
+.floor-table-menu > button.danger .floor-table-menu-icon {
+  background: #fff0ed;
+  color: #b54834;
+}
+.floor-table-menu :is(button):focus-visible,
+.floor-toolbar button:focus-visible,
+.floor-add-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The panel's header: tabs of the live floor, or the editor's title. On a phone the panel
+   stacks under the plan and cannot be hidden. */
+.floor-side-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.floor-side-head > div:not(.floor-side-tabs) {
+  display: none;
+}
+.floor-side-tabs {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f3f4f5;
+}
+.floor-side-tabs button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.floor-side-tabs button[aria-selected="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(23, 33, 43, 0.08);
+}
+.floor-side-tabs b {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e3e7eb;
+  color: #52616d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.floor-side-tabs button[aria-selected="true"] b {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.floor-side-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.floor-rail,
+.floor-panel-handle {
+  display: none;
+}
+
+/* A tab of the panel: what scrolls, and the main action under it. On a phone it is one card. */
+.floor-pane {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--vendor-radius-block);
+  background: #fff;
+}
+.floor-pane-body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.floor-table-card,
+.floor-shift {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
 /* Side column: cards. */
 .floor-side {
   display: grid;
@@ -675,79 +1020,282 @@
   border-radius: 50%;
   background: var(--ink);
 }
-.floor-shift > header {
-  margin-bottom: 12px;
-}
-.floor-shift h3 {
-  margin: 16px 0 8px;
-  font-size: 17px;
+
+/* Buttons of the live panel: the main action is the accent, the rest are soft. */
+.floor-primary,
+.floor-secondary,
+.floor-release {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 16px;
   font-weight: 600;
+  white-space: nowrap;
 }
-.floor-shift-tables {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: #f7f7f8;
-  font-weight: 600;
+.floor-primary {
+  background: var(--accent);
+  color: #fff;
 }
-.floor-shift ul {
+.floor-primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+.floor-secondary {
+  background: #f3f4f5;
+  color: var(--ink);
+}
+.floor-secondary:hover:not(:disabled) {
+  background: #e9ebee;
+}
+.floor-release {
+  background: #fff0ed;
+  color: #b54834;
+}
+.floor-release:hover:not(:disabled) {
+  background: #ffe4de;
+}
+:is(.floor-primary, .floor-secondary).small {
+  width: auto;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+:is(.floor-primary, .floor-secondary, .floor-release):disabled {
+  opacity: 0.55;
+}
+:is(.floor-primary, .floor-secondary, .floor-release, .floor-booking-seat):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* An empty tab: an icon, what is missing and what will bring it. */
+.floor-side-empty {
   display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 12px;
+  text-align: center;
+}
+.floor-side-empty > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.floor-side-empty strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.floor-side-empty small {
+  max-width: 260px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Shift tab: "my shift" as a card like the table's, then the colleagues on shift. */
+.floor-table-badge.floor-me {
+  border: 0;
+  background: #f3f4f5;
+  font-size: 16px;
+}
+.floor-table-badge.floor-me.on {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.floor-staff-block {
+  display: grid;
+  gap: 2px;
+}
+.floor-staff-block h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 4px 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.floor-staff-block h3 span {
+  color: #84909b;
+}
+.floor-staff-block > .floor-side-note {
+  padding: 10px;
+}
+.floor-staff {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.floor-shift li {
+.floor-staff li {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 16px;
 }
-.floor-shift li > svg {
+.floor-staff li:hover {
+  background: #f7f7f8;
+}
+.floor-avatar {
+  display: grid;
   flex: none;
-  color: var(--muted);
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 700;
 }
-.floor-shift li > span {
+.floor-staff li > span:not(.floor-avatar) {
   display: grid;
   flex: 1;
   min-width: 0;
 }
-.floor-shift li small {
-  color: var(--muted);
-  font-size: 14px;
+.floor-staff strong {
+  font-size: 15px;
+  font-weight: 600;
 }
-.floor-waiter {
+.floor-staff small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.floor-link-danger {
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #b54834;
+  font-size: 14px;
+  font-weight: 600;
+}
+.floor-link-danger:hover:not(:disabled) {
+  background: #fff0ed;
+}
+
+/* A grey row with a round icon: the waiter, the bill. A row group opens a list under it. */
+.floor-row,
+.floor-row-group {
+  border-radius: 18px;
+  background: #f7f7f8;
+}
+.floor-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 0 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-.floor-waiter > span {
-  color: var(--muted);
-}
-.floor-waiter > strong {
-  flex: 1;
+  width: 100%;
   min-width: 0;
-  overflow: hidden;
-  text-align: right;
-  text-overflow: ellipsis;
-}
-.floor-waiter select {
-  flex: 1;
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
+  padding: 10px 12px;
+  border: 0;
   color: var(--ink);
   font: inherit;
+  text-align: left;
+}
+.floor-row-group {
+  display: grid;
+  overflow: hidden;
+}
+.floor-row-group > .floor-row {
+  background: transparent;
+  cursor: pointer;
+}
+.floor-row-group > .floor-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.floor-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: #52616d;
+  font-size: 13px;
+  font-weight: 700;
+}
+.floor-row-icon.named {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.floor-row-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.floor-row-text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.floor-row-text strong,
+.floor-row-text .muted {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floor-row-text .muted {
+  color: var(--muted);
+  font-weight: 500;
+}
+.floor-row-chevron {
+  flex: none;
+  color: #84909b;
+  transition: transform 0.16s ease;
+}
+.floor-row-chevron.open {
+  transform: rotate(180deg);
+}
+.floor-row-options {
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px 8px;
+  border-top: 1px solid #ececec;
+}
+.floor-row-options button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+}
+.floor-row-options button span {
+  flex: 1;
+}
+.floor-row-options button[aria-selected="true"] {
+  background: #fff;
   font-weight: 600;
 }
+.floor-row-options button:hover {
+  background: #eef0f2;
+}
+.floor-row-options small {
+  color: #84909b;
+  font-size: 13px;
+}
 
-/* Live: the selected table. */
+/* Table tab: a header in the colour of the table's state. */
 .floor-state {
   flex: none;
   padding: 4px 10px;
@@ -765,95 +1313,152 @@
   background: var(--floor-reserved-soft);
   color: var(--gold);
 }
-.floor-table-card dl {
-  display: grid;
-  margin: 0 0 16px;
-}
-.floor-table-card dl > div {
+.floor-table-hero {
   display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.floor-table-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--floor-free-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.floor-table-card.state-occupied .floor-table-badge {
+  border-color: var(--floor-busy);
+  background: var(--floor-busy-soft);
+  color: var(--accent-strong);
+}
+.floor-table-card.state-reserved .floor-table-badge {
+  border-color: var(--floor-reserved);
+  background: var(--floor-reserved-soft);
+  color: var(--gold);
+}
+.floor-table-hero > div {
+  flex: 1;
+  min-width: 0;
+}
+.floor-table-hero h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.floor-table-hero p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.floor-facts {
+  display: grid;
+  margin: 0;
+  padding: 4px 16px;
+  border-radius: 18px;
+  background: #f7f7f8;
+}
+.floor-facts > div {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--line);
 }
-.floor-table-card dt {
+.floor-facts > div + div {
+  border-top: 1px solid #ececec;
+}
+.floor-facts dt {
+  flex: none;
   color: var(--muted);
+  font-size: 14px;
 }
-.floor-table-card dd {
+.floor-facts dd {
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
+  font-size: 15px;
   font-weight: 600;
   text-align: right;
-  text-overflow: ellipsis;
 }
-.floor-bill,
 .floor-next-booking {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: #f7f7f8;
-  color: var(--muted);
-  font-size: 15px;
-}
-.floor-bill > svg,
-.floor-next-booking > svg {
-  flex: none;
-}
-.floor-bill > span {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
-  min-width: 0;
-}
-.floor-bill strong,
-.floor-next-booking strong {
-  color: var(--ink);
-  font-size: 16px;
-}
-.floor-next-booking {
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 16px;
   background: var(--floor-reserved-soft);
-}
-.floor-next-booking > span {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.floor-next-booking small {
+  color: #6b4c17;
   font-size: 14px;
 }
-.floor-table-card .floor-side-note {
-  margin-bottom: 16px;
+.floor-next-booking > svg {
+  flex: none;
+  color: var(--gold);
+}
+.floor-next-booking > span {
+  flex: 1;
+  min-width: 0;
+}
+.floor-next-booking b {
+  color: var(--gold);
+}
+.floor-next-booking button {
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #6b4c17;
+  font-size: 14px;
+  font-weight: 600;
+}
+.floor-next-booking button:hover:not(:disabled) {
+  background: #fffaf0;
 }
 .floor-walk-in {
   display: grid;
   gap: 12px;
+  padding-top: 4px;
 }
 .floor-walk-in h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
 }
-.floor-stepper {
+.floor-guests {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.floor-guests > span {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--muted);
 }
-.floor-stepper > span {
-  flex: 1;
+.floor-guests .floor-stepper-box {
+  min-height: 48px;
 }
-.floor-stepper output {
-  min-width: 28px;
-  color: var(--ink);
+.floor-guests .floor-stepper-box button {
+  width: 40px;
+  height: 40px;
+}
+.floor-guests .floor-stepper-box output {
+  min-width: 36px;
   font-size: 18px;
   font-weight: 700;
   text-align: center;
+}
+.floor-walk-in-warn {
+  margin: -4px 0 0;
+  color: var(--gold);
+  font-size: 13px;
 }
 .floor-walk-in input,
 .floor-field input {
@@ -868,99 +1473,228 @@
   font-size: 16px;
 }
 
-/* Live: today's bookings. */
-.floor-count {
+/* Bookings tab: groups by how soon the guests come, a chair button seats at the booked table. */
+.floor-bookings {
   display: grid;
-  flex: none;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 16px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-size: 15px;
+  gap: 10px;
 }
-.floor-bookings ul {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.floor-bookings li {
+.floor-bookings-hint {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 6px;
-  border: 1px solid transparent;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.floor-bookings-hint svg {
+  flex: none;
+}
+.floor-booking-group {
+  display: grid;
+  overflow: hidden;
   border-radius: 20px;
   background: #f7f7f8;
+}
+.floor-booking-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 14px 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.floor-booking-group-head i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b5bec6;
+}
+.floor-booking-group.late .floor-booking-group-head i {
+  background: var(--floor-reserved);
+}
+.floor-booking-group.soon .floor-booking-group-head i {
+  background: var(--accent);
+}
+.floor-booking-group-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.floor-booking-group-head b {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e9eef2;
+  color: #52616d;
+  font-size: 13px;
+  text-align: center;
+}
+.floor-booking-group.late .floor-booking-group-head b {
+  background: var(--floor-reserved-soft);
+  color: var(--gold);
+}
+.floor-booking-group.soon .floor-booking-group-head b {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.floor-booking-group-head svg {
+  flex: none;
+  color: #84909b;
+  transition: transform 0.16s ease;
+}
+.floor-booking-group-head svg.open {
+  transform: rotate(180deg);
+}
+.floor-booking-group-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.floor-booking-peek {
+  margin: -8px 0 0;
+  padding: 0 16px 14px 34px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floor-booking-group ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+.floor-booking-group li {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
   cursor: grab;
 }
-.floor-bookings li.picked {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.floor-booking-group li:hover {
+  background: #fff;
+}
+.floor-booking-group li.picked {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.floor-booking-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .floor-booking-main {
   display: flex;
   flex: 1;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 8px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
   text-align: left;
+  cursor: inherit;
 }
-.floor-booking-main time {
-  flex: none;
-  min-width: 48px;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-.floor-booking-main > span {
+.floor-booking-time {
   display: grid;
-  gap: 2px;
+  flex: none;
+  justify-items: start;
+  width: 52px;
+  line-height: 1.3;
+}
+.floor-booking-time b {
+  font-size: 17px;
+}
+.floor-booking-time small {
+  font-size: 12px;
+  font-weight: 600;
+}
+.floor-booking-group.late .floor-booking-time {
+  color: var(--gold);
+}
+.floor-booking-group.soon .floor-booking-time {
+  color: var(--accent-strong);
+}
+.floor-booking-who {
+  display: grid;
+  flex: 1;
   min-width: 0;
 }
-.floor-booking-main strong {
+.floor-booking-who strong {
   overflow: hidden;
   font-size: 16px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.floor-booking-main small {
+.floor-booking-who small {
   color: var(--muted);
   font-size: 14px;
-  line-height: 1.35;
 }
-.floor-booking-tags {
+.floor-booking-seat {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: #f3f4f5;
+  color: var(--ink);
+}
+.floor-booking-group li:hover .floor-booking-seat {
+  background: #e9ebee;
+}
+.floor-booking-group:is(.late, .soon) .floor-booking-seat,
+.floor-booking-group:is(.late, .soon) li:hover .floor-booking-seat {
+  background: var(--accent);
+  color: #fff;
+}
+.floor-booking-group:is(.late, .soon) .floor-booking-seat:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+.floor-booking-seat:disabled {
+  opacity: 0.55;
+}
+.floor-booking-note {
+  margin: 0;
+  padding-left: 64px;
+  color: #6b4c17;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.floor-booking-picked {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-.floor-booking-tags em {
-  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--vendor-radius-badge);
-  background: #e9eef2;
-  color: #52616d;
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 600;
-  white-space: nowrap;
+  gap: 8px;
+  margin-left: 64px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 14px;
 }
-.floor-booking-tags em.late {
-  background: var(--gold-soft);
-  color: var(--gold);
+.floor-booking-picked span {
+  flex: 1;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.floor-booking-picked button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* Editor: the selected table or fixture, and the floor's items. */
@@ -1074,17 +1808,12 @@
 
 .floor-page :is(.floor-btn, .floor-icon-btn, .floor-tabs button, .floor-zoom button):focus-visible,
 .floor-page
-  :is(.floor-palette, .floor-layers, .floor-segment, .floor-stepper-box, .floor-view-switch)
+  :is(.floor-add-menu, .floor-layers, .floor-segment, .floor-stepper-box, .floor-view-switch)
   button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-@media (max-width: 1720px) {
-  .floor-palette > span {
-    display: none;
-  }
-}
 @media (max-width: 1280px) {
   .floor-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1143,16 +1872,371 @@
     right: 12px;
     pointer-events: none;
   }
-  .floor-overlay.bottom-right {
-    bottom: 68px;
-    max-width: calc(100% - 32px);
-  }
   .floor-key {
     gap: 12px;
     max-width: calc(100% - 32px);
     overflow-x: auto;
   }
+  /* The editor's bar keeps the "add" menu visible: it wraps instead of scrolling. */
+  .floor-page.view-edit .floor-key {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .floor-page.view-edit :is(.floor-save-state, .floor-snap) {
+    font-size: 0;
+  }
+  /* The stats above the canvas already show the guests. */
+  .floor-key-guests {
+    display: none;
+  }
   .floor-card {
     padding: 16px;
+  }
+}
+
+/* Wide screens: the canvas is the background of the whole window; the menu (8px from the
+   edges, 260px or 84px wide), the top bar (72px) and the blocks below float over it. */
+@media (min-width: 901px) {
+  .vendor-shell:has(.floor-page) {
+    --floor-left: 284px;
+    --floor-top: 72px;
+    --floor-panel: 380px;
+    /* The panel, its 16px margin, the hide handle on its edge and a gap. */
+    --floor-right: calc(var(--floor-panel) + 56px);
+    --floor-lift: 0 8px 28px rgba(23, 33, 43, 0.1);
+    height: 100vh;
+    overflow: hidden;
+  }
+  .vendor-shell.sidebar-collapsed:has(.floor-page) {
+    --floor-left: 108px;
+  }
+  .vendor-shell:has(.floor-page.panel-closed) {
+    --floor-right: 124px;
+  }
+  .vendor-shell:has(.floor-page) .page-area {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* The top bar keeps its place; its two groups become floating blocks and the empty band
+     between them lets clicks through to the canvas. */
+  .vendor-shell:has(.floor-page) > .main-shell > .topbar {
+    max-width: none;
+    margin: 0;
+    padding: 0 16px 0 calc(var(--floor-left) - 276px);
+    /* No blur: the dots of the canvas stay visible behind the top blocks. */
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+  .vendor-shell.sidebar-collapsed:has(.floor-page) > .main-shell > .topbar {
+    padding-left: calc(var(--floor-left) - 100px);
+  }
+  .vendor-shell:has(.floor-page) .topbar > :is(.topbar-start, .topbar-actions) {
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 4px 6px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--floor-lift);
+    pointer-events: auto;
+  }
+  /* The language menu ends where the white block ends, not at the button inside it. */
+  .vendor-shell:has(.floor-page) .topbar-language-menu {
+    right: -6px;
+  }
+  /* The venue switcher is the block itself, not a grey pill inside a white one. */
+  .vendor-shell:has(.floor-page) .topbar-venue > .venue-switcher {
+    background: transparent;
+  }
+  .vendor-shell:has(.floor-page) .topbar-venue > .venue-switcher.can-switch:hover,
+  .vendor-shell:has(.floor-page) .topbar-venue > .venue-switcher[aria-expanded="true"] {
+    background: #f3f4f5;
+  }
+
+  /* View switch and QR codes: centred on the line of the top bar, between its two groups. */
+  .floor-page .page-header {
+    position: fixed;
+    z-index: 25;
+    top: 8px;
+    left: calc((var(--floor-left) + 100vw - 16px) / 2);
+    margin: 0;
+    transform: translateX(-50%);
+  }
+  .floor-page .page-header > div:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* One white block like the floors: no grey inside it, the current view is marked the same
+     way as the current floor. */
+  .floor-page .header-actions {
+    min-height: 56px;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--floor-lift);
+  }
+  .floor-page .header-actions .floor-btn {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: transparent;
+  }
+  .floor-page .header-actions .floor-view-switch {
+    padding: 0;
+    background: transparent;
+  }
+  .floor-page .header-actions :is(.floor-btn, .floor-view-switch button):hover {
+    background: #f7f7f8;
+  }
+  .floor-page .header-actions .floor-view-switch button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  /* The canvas: the whole window. */
+  .floor-page .floor-grid {
+    display: block;
+  }
+  .floor-page .floor-board {
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+  }
+  .floor-page .floor-stats {
+    display: none;
+  }
+  .floor-page .floor-view {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    height: auto;
+    margin: 0;
+    border-radius: 0;
+  }
+  .floor-page .floor-overlay.top-left {
+    top: calc(var(--floor-top) + 8px);
+    left: var(--floor-left);
+    max-width: calc(100vw - var(--floor-left) - var(--floor-right) - 260px);
+  }
+  .floor-page .floor-overlay.top-right {
+    top: calc(var(--floor-top) + 8px);
+    right: var(--floor-right);
+  }
+  .floor-page .floor-overlay.bottom-left {
+    left: var(--floor-left);
+  }
+  .floor-page .floor-pick-hint {
+    top: calc(var(--floor-top) + 68px);
+    left: var(--floor-left);
+    max-width: calc(100vw - var(--floor-left) - var(--floor-right));
+  }
+  .floor-page :is(.floor-tabs, .floor-zoom, .floor-key, .floor-pick-hint) {
+    box-shadow: var(--floor-lift);
+  }
+  .floor-page .floor-stage {
+    top: calc(var(--floor-top) + 92px);
+    right: calc(var(--floor-right) + 36px);
+    bottom: 92px;
+    left: calc(var(--floor-left) + 36px);
+  }
+  /* The closed panel: a slim rail of its tabs on the right. */
+  .floor-rail {
+    position: fixed;
+    z-index: 8;
+    top: calc(var(--floor-top) + 8px);
+    right: 16px;
+    display: grid;
+    gap: 4px;
+    width: 64px;
+    padding: 20px 8px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: var(--floor-lift);
+  }
+  .floor-rail button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: #52616d;
+  }
+  .floor-rail button:hover {
+    background: #f3f4f5;
+    color: var(--ink);
+  }
+  .floor-rail b {
+    position: absolute;
+    top: 3px;
+    right: 1px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e3e7eb;
+    color: #52616d;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+  .floor-rail button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* A tab on the panel's left edge hides it; on the rail it shows it again. */
+  .floor-panel-handle {
+    position: fixed;
+    z-index: 9;
+    top: calc(var(--floor-top) + 8px + 22px);
+    right: calc(16px + var(--floor-panel) - 1px);
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 48px;
+    padding: 0 4px 0 0;
+    border: 0;
+    border-radius: 14px 0 0 14px;
+    background: #fff;
+    color: #52616d;
+    box-shadow: -8px 6px 16px rgba(23, 33, 43, 0.07);
+  }
+  .floor-panel-handle:hover {
+    color: var(--ink);
+  }
+  .floor-panel-handle svg {
+    transition: transform 0.16s ease;
+  }
+  .floor-page.panel-closed .floor-panel-handle {
+    right: calc(16px + 64px - 1px);
+  }
+  .floor-page.panel-closed .floor-panel-handle svg {
+    transform: rotate(180deg);
+  }
+  .floor-panel-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .floor-page .floor-side-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid #ececec;
+    background: #fff;
+  }
+  .floor-page .floor-side-head > div:not(.floor-side-tabs) {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .floor-page .floor-side-head strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .floor-page .floor-side-head small {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* The side panel: one floating white block, its cards become sections. */
+  .floor-page .floor-side {
+    position: fixed;
+    z-index: 8;
+    top: calc(var(--floor-top) + 8px);
+    right: 16px;
+    bottom: 16px;
+    width: var(--floor-panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--vendor-radius-block);
+    background: #fff;
+    box-shadow: var(--floor-lift);
+  }
+  /* The tab scrolls; its main action stays pinned at the bottom. */
+  .floor-page .floor-pane {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  .floor-page .floor-side .floor-pane-body {
+    flex: 1;
+    min-height: 0;
+    padding: 24px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .floor-page .floor-pane-foot {
+    flex: none;
+    padding: 16px 20px 20px;
+    border-top: 1px solid #ececec;
+  }
+  /* The editor's sections fill the panel edge to edge. */
+  .floor-page .floor-side > .floor-pane-body {
+    gap: 0;
+    padding: 0;
+  }
+  .floor-page.panel-closed .floor-side {
+    display: none;
+  }
+  .floor-page .floor-side > .floor-pane-body > .floor-card {
+    padding: 20px;
+    border-radius: 0;
+    background: none;
+  }
+  .floor-page .floor-side > .floor-pane-body > .floor-card + .floor-card {
+    border-top: 1px solid var(--line);
+  }
+  .floor-page .floor-side > .floor-pane-body > .floor-card > header {
+    margin-bottom: 16px;
+  }
+  .floor-page .floor-side .floor-card h2 {
+    font-size: 19px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+  .vendor-shell:has(.floor-page) {
+    --floor-panel: 340px;
+  }
+  .floor-page .floor-key-guests {
+    display: none;
+  }
+  /* The editor's key keeps the save dot and the icons; the words are in their titles. */
+  .floor-page :is(.floor-save-state, .floor-snap) {
+    font-size: 0;
+  }
+  .floor-page .floor-key {
+    gap: 12px;
+  }
+  /* The view switch moves down to the floors' line, centred over the canvas; the floors
+     keep the space to its left. */
+  .floor-page .page-header {
+    top: calc(var(--floor-top) + 6px);
+    left: calc((var(--floor-left) + 100vw - var(--floor-right)) / 2);
+  }
+  .floor-page .floor-overlay.top-left {
+    max-width: calc((100vw - var(--floor-right) - var(--floor-left)) / 2 - 130px);
+  }
+  /* QR codes shrink to an icon. */
+  .floor-page .header-actions .floor-btn {
+    width: 40px;
+    padding: 0;
+    font-size: 0;
   }
 }

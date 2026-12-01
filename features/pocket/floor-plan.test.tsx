@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FloorPlan } from "./floor-plan";
 import { tableCountLabel, type VenueFloor } from "./floor/floor-model";
@@ -42,6 +42,10 @@ const liveFloor = (changes: Partial<LiveFloor> = {}): LiveFloor => ({
   ...changes,
 });
 
+// The live panel shows one tab at a time: the table, the bookings or the shift.
+const openTab = async (name: string) =>
+  fireEvent.click(await screen.findByRole("tab", { name: new RegExp(name) }));
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -69,14 +73,17 @@ describe("FloorPlan", () => {
 
     render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} initialView="edit" />);
 
-    expect(screen.queryByRole("button", { name: "Стол" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Добавить" })).not.toBeInTheDocument();
     finishLoading([{ id: "floor-1", name: "1 этаж", tables: [], fixtures: [] }]);
-    fireEvent.click(await screen.findByRole("button", { name: "Стол" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Добавить" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Стол/ }));
     const table = () => document.querySelector(".floor-table");
     expect(table()).toHaveTextContent(/01\s*4 места/);
     expect(screen.getByRole("button", { name: "Отменить" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Больше мест" }));
-    fireEvent.click(screen.getByRole("button", { name: "Больше мест" }));
+    // Seats change right on the plan, in the bar above the selected table.
+    const toolbar = within(screen.getByRole("toolbar", { name: "Стол 01" }));
+    fireEvent.click(toolbar.getByRole("button", { name: "Больше мест" }));
+    fireEvent.click(toolbar.getByRole("button", { name: "Больше мест" }));
     expect(table()).toHaveTextContent(/01\s*6 мест/);
 
     // The plan saves by itself shortly after the last change.
@@ -224,8 +231,15 @@ describe("FloorPlan", () => {
     expect(screen.getByRole("button", { name: "Стол 03, свободен" })).toBeInTheDocument();
     expect(screen.getByText("Гостей в зале: 2")).toBeInTheDocument();
     expect(screen.getByText("Следующая в 19:20 · Анна")).toBeInTheDocument();
-    expect(screen.getByText("Через 20 мин")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Стол 01" })).toBeInTheDocument();
+    await openTab("Брони");
+    // Bookings come in groups by how soon the guests arrive.
+    expect(screen.getByRole("button", { name: /В ближайшие 30 мин/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText("20 мин")).toBeInTheDocument();
+    await openTab("Стол");
 
     // Releasing the occupied table.
     vi.mocked(releaseTable).mockResolvedValue(liveFloor({ bookings: [booking] }));
@@ -254,6 +268,7 @@ describe("FloorPlan", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Стол 03, свободен" })).toBeEnabled(),
     );
+    await openTab("Брони");
     fireEvent.click(screen.getByRole("button", { name: /Анна/ }));
     expect(screen.getByText("Выберите свободный стол для брони Анна")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Стол 03, свободен" }));
@@ -297,6 +312,7 @@ describe("FloorPlan", () => {
     const notify = vi.fn();
     render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={notify} canEdit={false} />);
 
+    await openTab("Смена");
     expect(await screen.findByText("Начните смену, чтобы брать столы")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Начать смену" }));
     await waitFor(() => expect(startShift).toHaveBeenCalledWith("venue-1"));
@@ -304,11 +320,13 @@ describe("FloorPlan", () => {
       await screen.findByText("Выберите стол на плане и нажмите «Взять стол»"),
     ).toBeInTheDocument();
 
+    await openTab("Стол");
     fireEvent.click(screen.getByRole("button", { name: "Взять стол" }));
     await waitFor(() => expect(assignTable).toHaveBeenCalledWith("venue-1", "01", "shift-1"));
-    expect(await screen.findByText("Мои столы: 01")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Снять с себя" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Снять с себя" })).toBeInTheDocument();
     expect(document.querySelector(".floor-table.mine")).not.toBeNull();
+    await openTab("Смена");
+    expect((await screen.findByText("Мои столы")).closest("div")).toHaveTextContent("Мои столы01");
 
     fireEvent.click(screen.getByRole("button", { name: "Завершить смену" }));
     await waitFor(() => expect(endShift).toHaveBeenCalledWith("venue-1", undefined));
@@ -347,16 +365,57 @@ describe("FloorPlan", () => {
     vi.mocked(endShift).mockResolvedValue(liveFloor({ tables: [table], can_manage_shifts: true }));
     render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} />);
 
+    await openTab("Смена");
     expect(await screen.findByText("Борис")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Начать смену" })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox", { name: "Официант" }), {
-      target: { value: "shift-2" },
-    });
+    await openTab("Стол");
+    fireEvent.click(screen.getByRole("button", { name: "Официант: Не назначен" }));
+    fireEvent.click(screen.getByRole("option", { name: /Борис/ }));
     await waitFor(() => expect(assignTable).toHaveBeenCalledWith("venue-1", "01", "shift-2"));
+    await openTab("Смена");
     expect(await screen.findByText(/Столы: 01/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Завершить" }));
+    fireEvent.click(screen.getByRole("button", { name: "Завершить смену: Борис" }));
     await waitFor(() => expect(endShift).toHaveBeenCalledWith("venue-1", "shift-2"));
-    expect(await screen.findByText("Других сотрудников на смене нет")).toBeInTheDocument();
+    expect(await screen.findByText("Других сотрудников на смене нет.")).toBeInTheDocument();
+  });
+
+  it("hides the floating side panel and shows it again", async () => {
+    vi.mocked(getFloorPlan).mockResolvedValue([
+      {
+        id: "floor-1",
+        name: "1 этаж",
+        tables: [{ id: "01", seats: 2, x: 5, y: 5, state: "free" }],
+        fixtures: [],
+      },
+    ]);
+    vi.mocked(getLiveFloor).mockResolvedValue(liveFloor());
+    render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} />);
+
+    const hide = await screen.findByRole("button", { name: "Скрыть панель" });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(hide);
+    expect(document.querySelector(".floor-page")).toHaveClass("panel-closed");
+    fireEvent.click(screen.getByRole("button", { name: "Показать панель" }));
+    expect(document.querySelector(".floor-page")).not.toHaveClass("panel-closed");
+  });
+
+  it("opens the actions of a live table next to it and seats the booking", async () => {
+    vi.mocked(getFloorPlan).mockResolvedValue([
+      {
+        id: "floor-1",
+        name: "1 этаж",
+        tables: [{ id: "01", seats: 2, x: 5, y: 5, state: "free" }],
+        fixtures: [],
+      },
+    ]);
+    vi.mocked(getLiveFloor).mockResolvedValue(liveFloor());
+    render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /Стол 01/ }));
+    const menu = within(screen.getByRole("menu", { name: "Действия со столом" }));
+    expect(menu.getByRole("menuitem", { name: /Посадить гостей/ })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "Действия со столом" })).not.toBeInTheDocument();
   });
 });

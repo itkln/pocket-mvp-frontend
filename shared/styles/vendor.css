@@ -1690,10 +1690,11 @@
   font-size: 14px;
   font-weight: 700;
 }
-.topbar-language-trigger > svg {
+.topbar-language-trigger > svg:last-child {
   transition: transform 0.16s ease;
 }
-.topbar-language-trigger[aria-expanded="true"] > svg {
+/* Only the chevron turns; the flag is an svg too. */
+.topbar-language-trigger[aria-expanded="true"] > svg:last-child {
   transform: rotate(180deg);
 }
 .topbar-language-menu {
