@@ -23,6 +23,8 @@ export type DayBooking = {
   notes?: string;
   preorder?: BookingPreorder;
 };
+// How many bookings a date holds, cancelled ones aside: the day strip's counts.
+export type DayCount = { date: string; count: number };
 export type BookingDay = {
   // The venue's local date, YYYY-MM-DD.
   date: string;
@@ -30,6 +32,8 @@ export type BookingDay = {
   timezone: string;
   currency: string;
   bookings: DayBooking[];
+  // Seven dates centred on this one.
+  week?: DayCount[];
 };
 
 const bookingsPath = (venueID: string, suffix = "") => `/venues/${venueID}/bookings${suffix}`;

@@ -55,6 +55,15 @@ const today: BookingDay = {
   timezone: "Europe/Bratislava",
   currency: "EUR",
   bookings: [boris, anna],
+  week: [
+    { date: "2026-11-12", count: 0 },
+    { date: "2026-11-13", count: 1 },
+    { date: "2026-11-14", count: 5 },
+    { date: "2026-11-15", count: 2 },
+    { date: "2026-11-16", count: 0 },
+    { date: "2026-11-17", count: 3 },
+    { date: "2026-11-18", count: 0 },
+  ],
 };
 const notify = vi.fn();
 
@@ -75,31 +84,85 @@ beforeEach(() => {
   vi.mocked(getBookingDay).mockResolvedValue(today);
 });
 
-it("lists the day's bookings with times in the venue's zone, preorders and a summary", async () => {
+it("lists the day's bookings by status with times in the venue's zone, preorders and figures", async () => {
   await show();
   expect(getBookingDay).toHaveBeenCalledWith("venue");
-  expect(screen.getByText("Сегодня")).toBeInTheDocument();
-  expect(screen.getByText("Ожидаем: 2")).toBeInTheDocument();
-  expect(screen.getByText("Гостей: 5")).toBeInTheDocument();
-  expect(screen.getByText("С предзаказом: 1")).toBeInTheDocument();
+  expect(screen.getByText("Bistro · сегодня, 15 ноября")).toBeInTheDocument();
+  // The strip: seven days around today with their counts.
+  const strip = within(screen.getByRole("group", { name: "День" }));
+  const todayButton = strip.getByRole("button", { name: "Сегодня, 15 ноября" });
+  expect(todayButton).toHaveAttribute("aria-pressed", "true");
+  expect(within(todayButton).getByText("2 брони")).toBeInTheDocument();
+  expect(strip.getByText("5 броней")).toBeInTheDocument();
+  expect(strip.getByText("1 бронь")).toBeInTheDocument();
+
+  const stat = (label: string) =>
+    screen
+      .getAllByText(label)
+      .find((node) => node.closest(".bookings-stat"))!
+      .closest("div")!;
+  expect(within(stat("Ожидаем")).getByText("2")).toBeInTheDocument();
+  expect(within(stat("Ожидаем")).getByText("Опаздывают: 1")).toBeInTheDocument();
+  expect(within(stat("Гостей")).getByText("5")).toBeInTheDocument();
+  expect(within(stat("С предзаказом")).getByText("№12")).toBeInTheDocument();
+  expect(within(stat("В заведении")).getByText("Гостей за столами: 0")).toBeInTheDocument();
+
+  // Both are expected; Boris is late, so he comes first.
+  const expected = screen.getByRole("heading", { name: "Ожидаем" }).closest("section")!;
+  expect(within(expected).getByText("Сейчас 13:00")).toBeInTheDocument();
+  const names = within(expected)
+    .getAllByRole("listitem")
+    .filter((item) => item.classList.contains("booking-card"))
+    .map((item) => item.querySelector("strong")?.textContent);
+  expect(names).toEqual(["Борис", "Анна"]);
+
   const annaCard = within(card("Анна"));
   expect(annaCard.getByText("18:00")).toBeInTheDocument();
+  expect(annaCard.getByText("до 20:00")).toBeInTheDocument();
   expect(annaCard.getByText("Стол 04")).toBeInTheDocument();
   expect(annaCard.getByText("Предзаказ №12")).toBeInTheDocument();
+  expect(annaCard.getByText(/1 позиция/)).toBeInTheDocument();
   expect(annaCard.getByText("Суп")).toBeInTheDocument();
   expect(annaCard.getByText("У окна")).toBeInTheDocument();
   // Anna's time has not come: she can be seated or cancelled, not marked absent.
   expect(annaCard.queryByRole("button", { name: "Не пришли" })).not.toBeInTheDocument();
-  expect(within(card("Борис")).getByText("Опаздывают")).toBeInTheDocument();
+  expect(within(card("Борис")).getByText("Опаздывают · 1 ч 0 мин")).toBeInTheDocument();
 });
 
-it("moves between days and back to today", async () => {
+it("moves between days on the strip, jumps to a date and back to today", async () => {
   await show();
-  vi.mocked(getBookingDay).mockResolvedValueOnce({ ...today, date: "2026-11-16", bookings: [] });
+  vi.mocked(getBookingDay).mockResolvedValueOnce({
+    ...today,
+    date: "2026-11-16",
+    bookings: [],
+    week: undefined,
+  });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Следующий день" })));
   expect(getBookingDay).toHaveBeenLastCalledWith("venue", "2026-11-16");
   expect(await screen.findByText("Броней нет")).toBeInTheDocument();
-  expect(screen.getByText("Завтра")).toBeInTheDocument();
+  expect(screen.getByText("Bistro · завтра, 16 ноября")).toBeInTheDocument();
+  // Still on the strip: it stays put and keeps the counts it knows.
+  const strip = within(screen.getByRole("group", { name: "День" }));
+  expect(strip.getByRole("button", { name: "Сегодня, 15 ноября" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(strip.getByText("5 броней")).toBeInTheDocument();
+
+  vi.mocked(getBookingDay).mockResolvedValueOnce({
+    ...today,
+    date: "2026-11-25",
+    bookings: [],
+    week: [],
+  });
+  await act(async () =>
+    fireEvent.change(screen.getByLabelText("Выбрать дату"), { target: { value: "2026-11-25" } }),
+  );
+  expect(getBookingDay).toHaveBeenLastCalledWith("venue", "2026-11-25");
+  // Off the strip: it centres on the new date and offers the way back.
+  expect(
+    await screen.findByRole("button", { name: /25 ноября/, pressed: true }),
+  ).toBeInTheDocument();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Сегодня" })));
   expect(getBookingDay).toHaveBeenLastCalledWith("venue", "2026-11-15");
   expect(await screen.findByText("Анна")).toBeInTheDocument();
@@ -123,6 +186,9 @@ it("seats a party, marks a late one absent and cancels after confirmation", asyn
   );
   expect(markBookingNoShow).toHaveBeenCalledWith("venue", "boris");
   expect(within(card("Борис")).getByText("Визит не состоялся")).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Завершённые и отменённые" }).closest("section"),
+  ).toContainElement(card("Борис"));
 
   vi.mocked(cancelBooking).mockRejectedValue(new APIError("preorder_in_progress", "", 409));
   fireEvent.click(within(card("Анна")).getByRole("button", { name: "Отменить" }));
