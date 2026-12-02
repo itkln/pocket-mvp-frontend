@@ -1948,7 +1948,7 @@ td {
 }
 
 .account-avatar-editor:hover > span {
-  background: #178dca;
+  background: var(--accent-strong);
 }
 
 .account-avatar-editor.loading {

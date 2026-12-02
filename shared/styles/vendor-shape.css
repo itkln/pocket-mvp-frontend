@@ -588,6 +588,6 @@
   font-size: 14px;
 }
 .vendor-orders .orders-ticket.just-arrived {
-  background: #219ed9;
+  background: var(--accent);
   box-shadow: none;
 }

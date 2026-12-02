@@ -541,11 +541,6 @@ export function MenuManager({
                       : "Сначала создайте категорию, затем добавьте первую позицию.",
                 )}
               />
-              {!workspace.categories.length && mode === "menu" && (
-                <Button icon={Plus} onClick={createCategory}>
-                  {t("Добавить категорию")}
-                </Button>
-              )}
             </div>
           )}
         </div>

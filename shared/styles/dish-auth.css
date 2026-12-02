@@ -231,7 +231,7 @@
     color 0.15s ease;
 }
 .dish-auth .auth-submit:hover {
-  background: #06709f;
+  background: #066ea4;
 }
 .dish-auth .auth-submit.not-ready {
   background: #f2f4f6;

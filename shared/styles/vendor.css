@@ -5456,7 +5456,7 @@
   inset: 0 auto 0 0;
   width: calc(72px + var(--slide-offset));
   border-radius: inherit;
-  background: #0783b9;
+  background: var(--accent-strong);
   pointer-events: none;
   transition: width 0.22s ease;
 }

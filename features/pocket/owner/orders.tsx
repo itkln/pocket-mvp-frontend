@@ -537,7 +537,7 @@ export function OrdersScreen({
                         : null;
                       const cardColor =
                         waiting?.color ||
-                        (order.status === "new" && !opened.has(order.id) ? "#219ED9" : undefined);
+                        (order.status === "new" && !opened.has(order.id) ? "#229ED9" : undefined);
                       return (
                         <button
                           style={

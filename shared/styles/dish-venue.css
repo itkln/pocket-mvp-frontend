@@ -4488,7 +4488,7 @@
   .dish-settings-detail
   :is(.account-profile-form > footer, .account-password-actions)
   .button[type="submit"]:not(:disabled) {
-  background: #087fbb;
+  background: var(--dish-cta);
   color: #fff;
 }
 .pocket-dish
@@ -5226,7 +5226,7 @@
   font-weight: 600;
 }
 .pocket-dish .venue-order-receipt-action .button:hover:not(:disabled) {
-  background: #066ea4;
+  background: var(--dish-cta-hover);
 }
 .pocket-dish .venue-order-receipt-action .button:disabled {
   background: var(--dish-disabled, #a2aab2);

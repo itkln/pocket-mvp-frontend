@@ -362,7 +362,7 @@
 
 .pocket-dish .cuisine-strip button.active {
   border: 0;
-  background: var(--accent);
+  background: var(--dish-cta);
   color: #fff;
 }
 
