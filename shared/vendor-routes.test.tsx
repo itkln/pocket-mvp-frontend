@@ -62,6 +62,7 @@ it("serves the workspace screens of each role and the sign-in routes", () => {
       "/login",
       "/register",
       "/reset-password",
+      "/welcome",
       "/owner",
       ...owner.map((screen) => `/owner/${screen}`),
       "/staff",

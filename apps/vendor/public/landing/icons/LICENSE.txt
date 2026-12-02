@@ -1,0 +1,3 @@
+3D icons by 3dicons.co (https://3dicons.co) — created by Vijay Verma (@realvjy).
+License: CC0 1.0 Universal (public domain). Variant: "premium", angle: "dynamic".
+Composited for Pocket: matte body from "clay" (tinted toward #c9eafb) + accents from "premium" recolored blue and made matte. See artifacts/landing-icons/compose.mjs, then matte.mjs.
