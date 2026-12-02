@@ -1,7 +1,7 @@
 /*
  * Styles shared by Vendor and Dish: reset, tokens, common primitives.
  * A few Vendor-only selectors (.brand-row .icon-button, .cart-button, .floor-legend,
- * .rating-main, .team-panel, .qr-dialog, .fixture-controls, .floor-editor-heading,
+ * .rating-main, .team-panel, .fixture-controls, .floor-editor-heading,
  * .category-manager-dialog) and Dish .back-link stay here because they precede
  * shared rules of equal specificity; moving them would change the cascade.
  */
@@ -784,25 +784,6 @@ td {
     margin-right: 34px;
     font-size: 13px;
   }
-}
-
-.qr-dialog > header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--line);
-}
-
-.qr-dialog > footer {
-  min-height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--line);
 }
 
 .payment-table-panel {

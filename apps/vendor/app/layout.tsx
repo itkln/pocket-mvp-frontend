@@ -8,6 +8,7 @@ import "../../../shared/styles/vendor-team.css";
 import "../../../shared/styles/vendor-system.css";
 import "../../../shared/styles/vendor-screens.css";
 import "../../../shared/styles/vendor-floor.css";
+import "../../../shared/styles/vendor-qr.css";
 import "../../../shared/styles/vendor-bookings.css";
 import "../../../shared/styles/vendor-motion.css";
 

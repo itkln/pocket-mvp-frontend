@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Armchair,
   CalendarCheck,
@@ -13,6 +13,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { LiveBooking, LiveFloor, LiveTable } from "../../../lib/floor-api";
+import { listOpenBills, type OpenTableBill } from "../../../lib/owner-api";
 import { useI18n } from "../i18n";
 import { money } from "../ui";
 import type { FloorTable } from "./floor-model";
@@ -221,6 +222,7 @@ export function BookingList({
 // What happens at the selected table, and what the staff can do with it right now. The header
 // takes the colour of the table's state, as on the plan; the main action is pinned at the bottom.
 export function LiveTableCard({
+  venueID,
   table,
   floorName,
   live,
@@ -234,6 +236,7 @@ export function LiveTableCard({
   onRelease,
   children,
 }: {
+  venueID?: string;
   table: FloorTable;
   floorName: string;
   live?: LiveTable;
@@ -251,6 +254,8 @@ export function LiveTableCard({
   const { t } = useI18n();
   const [guests, setGuests] = useState(Math.min(2, table.seats));
   const [guestName, setGuestName] = useState("");
+  // The bill's lines open under its total on demand.
+  const [billOpen, setBillOpen] = useState(false);
   const state = live?.state ?? "free";
   const party = live?.party;
   const bill = live?.bill;
@@ -307,14 +312,33 @@ export function LiveTableCard({
           </dl>
         )}
         {bill && (
-          <div className="floor-row floor-bill">
-            <span className="floor-row-icon">
-              <ReceiptText size={17} />
-            </span>
-            <span className="floor-row-text">
-              <small>{t("Счёт · с {time}", { time: formatTime(bill.opened_at) })}</small>
-              <strong>{money(bill.total_minor / 100, currency)}</strong>
-            </span>
+          <div className="floor-bill">
+            <button
+              type="button"
+              className="floor-row floor-bill-toggle"
+              aria-expanded={billOpen}
+              aria-controls={`floor-bill-${table.id}`}
+              onClick={() => setBillOpen((open) => !open)}
+            >
+              <span className="floor-row-icon">
+                <ReceiptText size={17} />
+              </span>
+              <span className="floor-row-text">
+                <small>{t("Счёт · с {time}", { time: formatTime(bill.opened_at) })}</small>
+                <strong>{money(bill.total_minor / 100, currency)}</strong>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </button>
+            {billOpen && venueID && (
+              <div id={`floor-bill-${table.id}`}>
+                <BillLines
+                  venueID={venueID}
+                  billID={bill.id}
+                  total={bill.total_minor}
+                  currency={currency}
+                />
+              </div>
+            )}
           </div>
         )}
         {!party && bill && (
@@ -387,5 +411,62 @@ export function LiveTableCard({
         )}
       </section>
     </PanelPane>
+  );
+}
+
+// What the table's open bill is made of. The live floor carries only the total, so the lines come
+// from the venue's open bills, again whenever the total changes.
+function BillLines({
+  venueID,
+  billID,
+  total,
+  currency,
+}: {
+  venueID: string;
+  billID: string;
+  total: number;
+  currency: string;
+}) {
+  const { t } = useI18n();
+  const [loaded, setLoaded] = useState<{ key: string; bill?: OpenTableBill; failed?: boolean }>();
+  const key = `${billID}:${total}`;
+  useEffect(() => {
+    const request = new AbortController();
+    listOpenBills(venueID, request.signal)
+      .then((bills) => setLoaded({ key, bill: bills.find((item) => item.id === billID) }))
+      .catch(() => {
+        if (!request.signal.aborted) setLoaded({ key, failed: true });
+      });
+    return () => request.abort();
+  }, [venueID, billID, key]);
+
+  if (!loaded || loaded.key !== key) return null;
+  if (loaded.failed || !loaded.bill) {
+    return <p className="floor-bill-note">{t("Не удалось загрузить состав счёта")}</p>;
+  }
+  const bill = loaded.bill;
+  const amount = (minor: number) => money(minor / 100, bill.currency || currency);
+  const extras = [
+    { label: "Чаевые", value: bill.tip_minor },
+    { label: "Сервисный сбор", value: bill.service_fee_minor },
+    { label: "Налог", value: bill.tax_minor },
+  ].filter((extra) => extra.value > 0);
+  return (
+    <ul className="floor-bill-lines" aria-label={t("Состав счёта")}>
+      {bill.items.map((item, index) => (
+        <li key={`${item.order_id}-${index}`}>
+          <span>
+            <b>{item.quantity} ×</b> {item.name}
+          </span>
+          <strong>{amount(item.total_minor)}</strong>
+        </li>
+      ))}
+      {extras.map((extra) => (
+        <li key={extra.label} className="extra">
+          <span>{t(extra.label)}</span>
+          <strong>{amount(extra.value)}</strong>
+        </li>
+      ))}
+    </ul>
   );
 }

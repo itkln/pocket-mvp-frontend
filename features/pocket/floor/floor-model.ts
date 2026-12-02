@@ -12,7 +12,7 @@ export type FloorTable = {
 };
 export type FloorFixture = {
   id: string;
-  type: "bar" | "window" | "entrance";
+  type: "bar" | "window" | "entrance" | "wall";
   x: number;
   y: number;
   rotation: number;
@@ -66,7 +66,7 @@ export const normalizeFloorPlan = (value: unknown): VenueFloor[] => {
               Boolean(
                 fixture &&
                 typeof fixture.id === "string" &&
-                ["bar", "window", "entrance"].includes(fixture.type) &&
+                ["bar", "window", "entrance", "wall"].includes(fixture.type) &&
                 typeof fixture.x === "number" &&
                 typeof fixture.y === "number",
               ),
@@ -84,7 +84,7 @@ export const normalizeFloorPlan = (value: unknown): VenueFloor[] => {
 };
 
 export const fixtureLabel = (type: FloorFixture["type"]) =>
-  type === "bar" ? "Бар" : type === "window" ? "Окно" : "Вход";
+  ({ bar: "Бар", window: "Окно", entrance: "Вход", wall: "Стена" })[type];
 export const tableCountLabel = (count: number) => {
   const lastTwo = count % 100;
   const last = count % 10;

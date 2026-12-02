@@ -11,25 +11,21 @@ import {
 } from "react";
 import {
   Armchair,
+  BrickWall,
   Building2,
   CalendarClock,
   SlidersHorizontal,
   UsersRound,
   ChevronDown,
   ChevronRight,
-  Circle,
   DoorOpen,
-  Magnet,
+  Grid3x3,
   Minus,
   PanelsTopLeft,
   Plus,
   QrCode,
   Redo2,
   RefreshCw,
-  RotateCcw,
-  RotateCw,
-  Square,
-  Trash2,
   Undo2,
   Wine,
   X,
@@ -49,7 +45,7 @@ import {
 import { useConfirm } from "./confirm-dialog";
 import { localeTags, useI18n } from "./i18n";
 import { useLocalizedError } from "./error-message";
-import { IconButton, PageHeader } from "./ui";
+import { PageHeader } from "./ui";
 import {
   FloorTable,
   FloorFixture,
@@ -62,8 +58,7 @@ import {
   fixtureLabel,
   tableCountLabel,
 } from "./floor/floor-model";
-import { downloadTableQr } from "./floor/table-qr";
-import { OwnerTableEditor } from "./floor/owner-table-editor";
+import { EditorSide } from "./floor/editor-side";
 import { QrCodesDialog } from "./floor/qr-codes-dialog";
 import { TableShape, tableStyle } from "./floor/table-shape";
 import { useLiveFloor } from "./floor/use-live-floor";
@@ -77,13 +72,13 @@ import {
 } from "./floor/live-side";
 import { ShiftCard, TableWaiter } from "./floor/shift-panel";
 import { AddMenu, type AddKind } from "./floor/add-menu";
-import { FixtureToolbar, TableToolbar } from "./floor/selection-toolbar";
 import { TableMenu } from "./floor/table-menu";
 
 const fixtureIcons: Record<FloorFixture["type"], LucideIcon> = {
   bar: Wine,
   window: PanelsTopLeft,
   entrance: DoorOpen,
+  wall: BrickWall,
 };
 const historyLimit = 50;
 // Ids of floors and fixtures the user adds; only called from event handlers.
@@ -128,7 +123,11 @@ export function FloorPlan({
   const [zoom, setZoom] = useState(100);
   const [snap, setSnap] = useState(true);
   const [history, setHistory] = useState({ undo: 0, redo: 0 });
-  const [showQrCodes, setShowQrCodes] = useState(false);
+  // The QR codes window; a table number opens it on that table.
+  const [qrCodes, setQrCodes] = useState<{ table?: string } | null>(null);
+  // The editor answers a removal or a move with a note that can take it back.
+  const [undoNote, setUndoNote] = useState("");
+  const undoTimer = useRef(0);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(Boolean(venueID));
   const [saving, setSaving] = useState(false);
@@ -155,8 +154,12 @@ export function FloorPlan({
     selected?.kind === "fixture"
       ? activeFloor.fixtures.find((fixture) => fixture.id === selected.id)
       : undefined;
-  // The side column always shows a table: the chosen one, or the first of the floor.
-  const shownTable = selectedTable ?? (selectedFixture ? undefined : activeFloor.tables[0]);
+  // The live side column always shows a table: the chosen one, or the first of the floor. The
+  // editor shows the hall when nothing is chosen.
+  const shownTable =
+    view === "edit"
+      ? selectedTable
+      : (selectedTable ?? (selectedFixture ? undefined : activeFloor.tables[0]));
 
   const reportLiveError = useCallback(
     (error: unknown) => notify(errorMessage(error, "Не удалось загрузить состояние зала")),
@@ -238,6 +241,7 @@ export function FloorPlan({
     if (!next) return;
     to.push(floors);
     setHistory({ undo: steps.past.length, redo: steps.future.length });
+    setUndoNote("");
     markChanged();
     setFloors(next);
     if (!next.some((floor) => floor.id === activeFloorId)) setActiveFloorId(next[0].id);
@@ -272,6 +276,13 @@ export function FloorPlan({
     return () => window.clearTimeout(timeout);
   }, [dirty, dragging, floors, loading, persistFloorPlan, venueID]);
 
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+  const offerUndo = (message: string) => {
+    window.clearTimeout(undoTimer.current);
+    setUndoNote(message);
+    undoTimer.current = window.setTimeout(() => setUndoNote(""), 6000);
+  };
+
   const updateActiveFloor = (update: (floor: VenueFloor) => VenueFloor, record = true) => {
     updateFloors(
       (current) => current.map((floor) => (floor.id === activeFloorId ? update(floor) : floor)),
@@ -282,6 +293,10 @@ export function FloorPlan({
   const switchFloor = (floor: VenueFloor) => {
     setActiveFloorId(floor.id);
     setMenuFor(null);
+    if (view === "edit") {
+      setSelected(null);
+      return;
+    }
     setSelected(
       floor.tables[0]
         ? { kind: "table", id: floor.tables[0].id }
@@ -306,13 +321,13 @@ export function FloorPlan({
 
   const removeFloor = async () => {
     if (floors.length <= 1) {
-      notify("В заведении должен остаться хотя бы один этаж");
+      notify("В заведении должен остаться хотя бы один зал");
       return;
     }
     if (
       !(await confirm({
-        title: t("Удалить этаж"),
-        description: t("Удалить этаж «{name}» вместе со всеми элементами плана?", {
+        title: t("Удалить зал"),
+        description: t("Удалить зал «{name}» вместе со всеми элементами плана?", {
           name: activeFloor.name,
         }),
       }))
@@ -324,14 +339,8 @@ export function FloorPlan({
       remainingFloors[Math.min(Math.max(activeIndex, 0), remainingFloors.length - 1)];
     updateFloors(() => remainingFloors);
     setActiveFloorId(nextFloor.id);
-    setSelected(
-      nextFloor.tables[0]
-        ? { kind: "table", id: nextFloor.tables[0].id }
-        : nextFloor.fixtures[0]
-          ? { kind: "fixture", id: nextFloor.fixtures[0].id }
-          : null,
-    );
-    notify(`${activeFloor.name} удален`);
+    setSelected(null);
+    offerUndo(t("Зал «{name}» удалён", { name: activeFloor.name }));
   };
 
   const nextTableId = () =>
@@ -371,41 +380,32 @@ export function FloorPlan({
       id: newId(type),
       type,
       x:
-        type === "bar"
+        type === "bar" || type === "wall"
           ? 16 + (fixturesOfType.length % 2) * 44
           : 8 + (fixturesOfType.length % 4) * 22,
-      y: type === "bar" ? 86 - fixturesOfType.length * 10 : type === "window" ? 5 : 12,
+      y:
+        type === "bar"
+          ? 86 - fixturesOfType.length * 10
+          : type === "wall"
+            ? 4 + (fixturesOfType.length % 4) * 22
+            : type === "window"
+              ? 5
+              : 12,
       rotation: 0,
       size: 100,
     };
     updateActiveFloor((floor) => ({ ...floor, fixtures: [...floor.fixtures, fixture] }));
     setSelected({ kind: "fixture", id: fixture.id });
-    notify(
-      `${fixtureLabel(type)} ${type === "window" ? "добавлено" : "добавлен"} на ${activeFloor.name.toLowerCase()}`,
-    );
+    notify(t("{item}: перетащите на место", { item: t(fixtureLabel(type)) }));
   };
 
-  const removeFixture = async (fixture: FloorFixture) => {
-    if (
-      !(await confirm({
-        description: t("Удалить {type} с плана?", {
-          type: t(fixtureLabel(fixture.type)).toLocaleLowerCase(),
-        }),
-      }))
-    )
-      return;
-    const remainingFixtures = activeFloor.fixtures.filter((item) => item.id !== fixture.id);
-    updateActiveFloor((floor) => ({ ...floor, fixtures: remainingFixtures }));
-    setSelected(
-      activeFloor.tables[0]
-        ? { kind: "table", id: activeFloor.tables[0].id }
-        : remainingFixtures[0]
-          ? { kind: "fixture", id: remainingFixtures[0].id }
-          : null,
-    );
-    notify(
-      `${fixtureLabel(fixture.type)} ${fixture.type === "window" ? "удалено" : "удален"} с плана`,
-    );
+  const removeFixture = (fixture: FloorFixture) => {
+    updateActiveFloor((floor) => ({
+      ...floor,
+      fixtures: floor.fixtures.filter((item) => item.id !== fixture.id),
+    }));
+    setSelected(null);
+    offerUndo(t("{item}: убрано с плана", { item: t(fixtureLabel(fixture.type)) }));
   };
 
   const updateFixture = (
@@ -447,19 +447,30 @@ export function FloorPlan({
     setSelected({ kind: "table", id: normalizedId });
   };
 
-  const removeTable = async (table: FloorTable) => {
-    if (!(await confirm({ description: t("Удалить стол {id} с плана?", { id: table.id }) })))
-      return;
-    const remainingTables = activeFloor.tables.filter((item) => item.id !== table.id);
-    updateActiveFloor((floor) => ({ ...floor, tables: remainingTables }));
-    setSelected(
-      remainingTables[0]
-        ? { kind: "table", id: remainingTables[0].id }
-        : activeFloor.fixtures[0]
-          ? { kind: "fixture", id: activeFloor.fixtures[0].id }
-          : null,
+  const removeTable = (table: FloorTable) => {
+    updateActiveFloor((floor) => ({
+      ...floor,
+      tables: floor.tables.filter((item) => item.id !== table.id),
+    }));
+    setSelected(null);
+    offerUndo(t("Стол {id} удалён", { id: table.id }));
+  };
+
+  // Moves a table to another hall where it keeps its place; the editor stays on this hall.
+  const moveTable = (table: FloorTable, floorId: string) => {
+    const target = floors.find((floor) => floor.id === floorId);
+    if (!target) return;
+    updateFloors((current) =>
+      current.map((floor) =>
+        floor.id === activeFloorId
+          ? { ...floor, tables: floor.tables.filter((item) => item.id !== table.id) }
+          : floor.id === floorId
+            ? { ...floor, tables: [...floor.tables, table] }
+            : floor,
+      ),
     );
-    notify(`Стол ${table.id} удален с плана`);
+    setSelected(null);
+    offerUndo(t("Стол {id} перенесён: {floor}", { id: table.id, floor: target.name }));
   };
 
   const startDragging = (
@@ -498,7 +509,7 @@ export function FloorPlan({
     const maxX =
       target.kind === "table"
         ? 89
-        : selectedFixtureType === "bar"
+        : selectedFixtureType === "bar" || selectedFixtureType === "wall"
           ? 63
           : selectedFixtureType === "window"
             ? 98
@@ -506,8 +517,8 @@ export function FloorPlan({
     const maxY =
       target.kind === "table"
         ? 87
-        : selectedFixtureType === "bar"
-          ? 91
+        : selectedFixtureType === "bar" || selectedFixtureType === "wall"
+          ? 95
           : selectedFixtureType === "window"
             ? 42
             : 90;
@@ -546,11 +557,6 @@ export function FloorPlan({
 
   const changeZoom = (step: number) =>
     setZoom((current) => Math.max(60, Math.min(160, current + step)));
-  const downloadQr = (tableId: string) => {
-    void downloadTableQr(venueName, tableId, venueID)
-      .then(() => notify(`QR-код стола ${tableId} скачан`))
-      .catch(() => notify("Не удалось скачать QR-код"));
-  };
 
   const allTables = floors.flatMap((floor) => floor.tables);
   const switchView = (next: FloorView) => {
@@ -697,13 +703,27 @@ export function FloorPlan({
   const nextBooking = live.floor?.bookings[0];
   const floorCount = (state: "free" | "occupied" | "reserved") =>
     activeFloor.tables.filter((table) => tableState(table) === state).length;
-  const saveState = saving
-    ? t("Сохраняем...")
-    : dirty
-      ? t("Есть несохранённые изменения")
-      : t("Изменения сохранены");
+  const saveState = saving ? t("Сохраняем...") : dirty ? t("Не сохранено") : t("Сохранено");
   const guide = view === "edit" && selectedTable ? tableGeometry(selectedTable) : null;
   const stageStyle = { "--floor-scale": zoom / 100 } as CSSProperties;
+  const zoomControls = (
+    <>
+      <button type="button" aria-label={t("Уменьшить масштаб")} onClick={() => changeZoom(-20)}>
+        <Minus size={18} />
+      </button>
+      <button
+        type="button"
+        className="floor-zoom-value"
+        aria-label={t("Сбросить масштаб")}
+        onClick={() => setZoom(100)}
+      >
+        {zoom}%
+      </button>
+      <button type="button" aria-label={t("Увеличить масштаб")} onClick={() => changeZoom(20)}>
+        <Plus size={18} />
+      </button>
+    </>
+  );
   const addToPlan = (item: AddKind) => {
     if (item === "table") addTable();
     else if (item === "round") addTable("round");
@@ -722,7 +742,7 @@ export function FloorPlan({
                 type="button"
                 className="floor-btn white"
                 disabled={loading}
-                onClick={() => setShowQrCodes(true)}
+                onClick={() => setQrCodes({})}
               >
                 <QrCode size={19} />
                 {t("QR-коды")}
@@ -792,14 +812,17 @@ export function FloorPlan({
                     disabled={loading}
                   >
                     {floor.name}
+                    {view === "edit" && floor.tables.length > 0 && (
+                      <span className="floor-tab-count">{floor.tables.length}</span>
+                    )}
                   </button>
                 ))}
                 {view === "edit" && !loading && (
                   <button
                     type="button"
                     className="floor-tab-add"
-                    aria-label={t("Добавить этаж")}
-                    title={t("Добавить этаж")}
+                    aria-label={t("Добавить зал")}
+                    title={t("Добавить зал")}
                     onClick={addFloor}
                   >
                     <Plus size={19} />
@@ -825,30 +848,6 @@ export function FloorPlan({
                 <ChevronDown size={18} aria-hidden="true" />
               </label>
             </div>
-            <div className="floor-overlay top-right floor-zoom">
-              <button
-                type="button"
-                aria-label={t("Уменьшить масштаб")}
-                onClick={() => changeZoom(-20)}
-              >
-                <Minus size={19} />
-              </button>
-              <button
-                type="button"
-                className="floor-zoom-value"
-                aria-label={t("Сбросить масштаб")}
-                onClick={() => setZoom(100)}
-              >
-                {zoom}%
-              </button>
-              <button
-                type="button"
-                aria-label={t("Увеличить масштаб")}
-                onClick={() => changeZoom(20)}
-              >
-                <Plus size={19} />
-              </button>
-            </div>
             {pickedBooking && (
               <p className="floor-overlay floor-pick-hint" role="status">
                 <span>
@@ -861,7 +860,15 @@ export function FloorPlan({
                 </button>
               </p>
             )}
+            {/* On a phone the live floor keeps its zoom in the top corner; on a wide screen the
+                bottom bar starts with it in both views, so it stays put when the panel opens or
+                closes. */}
+            {view === "live" && (
+              <div className="floor-overlay top-right floor-zoom phone-only">{zoomControls}</div>
+            )}
             <div className="floor-overlay bottom-left floor-key">
+              <span className="floor-zoom">{zoomControls}</span>
+              <i className="floor-key-divider" aria-hidden="true" />
               {view === "live" ? (
                 <>
                   <span>
@@ -882,7 +889,6 @@ export function FloorPlan({
                 </>
               ) : (
                 <>
-                  {!loading && <AddMenu onAdd={addToPlan} />}
                   <span className="floor-history">
                     <button
                       type="button"
@@ -905,14 +911,6 @@ export function FloorPlan({
                       <Redo2 size={18} />
                     </button>
                   </span>
-                  <span
-                    className={`floor-save-state ${dirty || saving ? "pending" : ""}`}
-                    role="status"
-                    title={saveState}
-                  >
-                    {saveState}
-                  </span>
-                  <i className="floor-key-divider" aria-hidden="true" />
                   <button
                     type="button"
                     className="floor-snap"
@@ -920,12 +918,28 @@ export function FloorPlan({
                     title={t("Привязка к сетке")}
                     onClick={() => setSnap((value) => !value)}
                   >
-                    <Magnet size={17} />
-                    {t("Привязка к сетке")}
+                    <Grid3x3 size={17} />
+                    {t("Сетка")}
                   </button>
+                  <span
+                    className={`floor-save-state ${dirty || saving ? "pending" : ""}`}
+                    role="status"
+                    title={saveState}
+                  >
+                    {saveState}
+                  </span>
                 </>
               )}
             </div>
+            {view === "edit" && !loading && <AddMenu onAdd={addToPlan} />}
+            {view === "edit" && undoNote && (
+              <div className="floor-overlay floor-undo" role="status">
+                <span>{undoNote}</span>
+                <button type="button" onClick={() => travel("undo")}>
+                  {t("Вернуть")}
+                </button>
+              </div>
+            )}
             <div className="floor-stage">
               <div
                 className={`floor-canvas ${dragging ? "is-dragging" : ""} ${pickedBooking ? "is-picking" : ""}`}
@@ -960,18 +974,19 @@ export function FloorPlan({
                       left: `${fixture.x}%`,
                       top: `${fixture.y}%`,
                       transform: `${fixture.type === "window" ? "translateX(-100%) " : ""}rotate(${fixture.rotation ?? 0}deg)`,
-                      ...(fixture.type === "bar"
-                        ? { width: `${(36 * size) / 100}%` }
+                      ...(fixture.type === "bar" || fixture.type === "wall"
+                        ? { width: `${((fixture.type === "wall" ? 30 : 36) * size) / 100}%` }
                         : fixture.type === "window"
                           ? { height: `${(58 * size) / 100}%` }
                           : { width: `${(84 * size) / 100}px` }),
                     };
-                    const label = (
-                      <>
-                        <Icon size={16} />
-                        {t(fixtureLabel(fixture.type))}
-                      </>
-                    );
+                    const label =
+                      fixture.type === "wall" ? null : (
+                        <>
+                          <Icon size={16} />
+                          {t(fixtureLabel(fixture.type))}
+                        </>
+                      );
                     return view === "live" ? (
                       <div
                         key={fixture.id}
@@ -985,6 +1000,7 @@ export function FloorPlan({
                         key={fixture.id}
                         className={`floor-fixture ${fixture.type} ${selectedFixture?.id === fixture.id ? "selected" : ""} ${dragging?.kind === "fixture" && dragging.id === fixture.id ? "dragging" : ""}`}
                         style={fixtureStyle}
+                        aria-label={t(fixtureLabel(fixture.type))}
                         onPointerDown={(event) => startDragging(event, target, fixture)}
                         onClick={() => setSelected(target)}
                       >
@@ -1029,6 +1045,8 @@ export function FloorPlan({
                         key={table.id}
                         className={`floor-table editing ${isSelected ? "selected" : ""} ${dragging?.kind === "table" && dragging.id === table.id ? "dragging" : ""}`}
                         style={tableStyle(table)}
+                        aria-label={t("Стол {number}", { number: table.id })}
+                        aria-pressed={isSelected}
                         onPointerDown={(event) => startDragging(event, target, table)}
                         onClick={() => setSelected(target)}
                       >
@@ -1039,26 +1057,6 @@ export function FloorPlan({
                       </button>
                     );
                   })}
-                {view === "edit" && !loading && !dragging && selectedTable && (
-                  <TableToolbar
-                    table={selectedTable}
-                    onSeats={(seats) =>
-                      saveTableInfo(selectedTable, selectedTable.id, seats, selectedTable.shape)
-                    }
-                    onShape={(shape) =>
-                      saveTableInfo(selectedTable, selectedTable.id, selectedTable.seats, shape)
-                    }
-                    onDuplicate={() => duplicateTable(selectedTable)}
-                    onDelete={() => void removeTable(selectedTable)}
-                  />
-                )}
-                {view === "edit" && !loading && !dragging && selectedFixture && (
-                  <FixtureToolbar
-                    fixture={selectedFixture}
-                    onRotate={(rotation) => updateFixture(selectedFixture.id, { rotation })}
-                    onDelete={() => void removeFixture(selectedFixture)}
-                  />
-                )}
                 {view === "live" && menuTable && !pickedBooking && (
                   <TableMenu
                     key={menuTable.id}
@@ -1107,8 +1105,8 @@ export function FloorPlan({
           </div>
         </section>
         <aside className="floor-side">
-          <header className="floor-side-head">
-            {view === "live" ? (
+          {view === "live" && (
+            <header className="floor-side-head">
               <div className="floor-side-tabs" role="tablist" aria-label={t("Панель зала")}>
                 {liveTabs.map(({ id, label, count }) => (
                   <button
@@ -1123,19 +1121,15 @@ export function FloorPlan({
                   </button>
                 ))}
               </div>
-            ) : (
-              <div>
-                <strong>{t("Свойства")}</strong>
-                <small>{activeFloor.name}</small>
-              </div>
-            )}
-          </header>
+            </header>
+          )}
           {view === "live" ? (
             <>
               {liveTab === "table" &&
                 (shownTable ? (
                   <LiveTableCard
                     key={shownTable.id}
+                    venueID={venueID}
                     table={shownTable}
                     floorName={activeFloor.name}
                     live={liveTables.get(shownTable.id)}
@@ -1189,168 +1183,42 @@ export function FloorPlan({
               <p>{t("Получаем сохраненную расстановку.")}</p>
             </section>
           ) : (
-            <div className="floor-pane-body">
-              {shownTable && (
-                <OwnerTableEditor
-                  key={`${activeFloor.id}-${shownTable.id}`}
-                  table={shownTable}
-                  floorName={activeFloor.name}
-                  onSave={(id, seats, shape) => saveTableInfo(shownTable, id, seats, shape)}
-                  onDuplicate={() => duplicateTable(shownTable)}
-                  onDownload={() => downloadQr(shownTable.id)}
-                  onDelete={() => void removeTable(shownTable)}
-                />
-              )}
-              {selectedFixture && (
-                <section className="floor-card">
-                  <header>
-                    <div>
-                      <h2>{t(fixtureLabel(selectedFixture.type))}</h2>
-                      <p>
-                        {activeFloor.name} · {t("позиция")} {Math.round(selectedFixture.x)}% ×{" "}
-                        {Math.round(selectedFixture.y)}%
-                      </p>
-                    </div>
-                  </header>
-                  <div className="floor-fields">
-                    <div className="floor-field">
-                      <span>{t("Поворот")}</span>
-                      <div className="floor-stepper-box">
-                        <button
-                          type="button"
-                          aria-label={t("Повернуть влево на 45 градусов")}
-                          onClick={() =>
-                            updateFixture(selectedFixture.id, {
-                              rotation: (selectedFixture.rotation - 45 + 360) % 360,
-                            })
-                          }
-                        >
-                          <RotateCcw size={19} />
-                        </button>
-                        <output>{selectedFixture.rotation}°</output>
-                        <button
-                          type="button"
-                          aria-label={t("Повернуть вправо на 45 градусов")}
-                          onClick={() =>
-                            updateFixture(selectedFixture.id, {
-                              rotation: (selectedFixture.rotation + 45) % 360,
-                            })
-                          }
-                        >
-                          <RotateCw size={19} />
-                        </button>
-                      </div>
-                    </div>
-                    <div className="floor-field">
-                      <span>{t("Размер")}</span>
-                      <div className="floor-stepper-box">
-                        <button
-                          type="button"
-                          aria-label={t("Уменьшить размер на 10 процентов")}
-                          onClick={() =>
-                            updateFixture(selectedFixture.id, {
-                              size: Math.max(50, selectedFixture.size - 10),
-                            })
-                          }
-                        >
-                          <Minus size={19} />
-                        </button>
-                        <output>{selectedFixture.size}%</output>
-                        <button
-                          type="button"
-                          aria-label={t("Увеличить размер на 10 процентов")}
-                          onClick={() =>
-                            updateFixture(selectedFixture.id, {
-                              size: Math.min(160, selectedFixture.size + 10),
-                            })
-                          }
-                        >
-                          <Plus size={19} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="floor-card-actions">
-                    <button
-                      type="button"
-                      className="floor-btn danger"
-                      onClick={() => void removeFixture(selectedFixture)}
-                    >
-                      <Trash2 size={19} />
-                      {t("Удалить с плана")}
-                    </button>
-                  </div>
-                </section>
-              )}
-              <section className="floor-card">
-                <header>
-                  <div>
-                    <h2>{activeFloor.name}</h2>
-                    <p>
-                      {tableCountLabel(activeFloor.tables.length)} ·{" "}
-                      {t("элементов: {count}", { count: activeFloor.fixtures.length })}
-                    </p>
-                  </div>
-                  <IconButton
-                    icon={Trash2}
-                    label={`Удалить ${activeFloor.name}`}
-                    onClick={() => void removeFloor()}
-                    className="floor-icon-btn soft"
-                  />
-                </header>
-                {activeFloor.tables.length + activeFloor.fixtures.length === 0 ? (
-                  <p className="floor-side-note">
-                    {t("Добавьте первый стол кнопкой «Добавить» внизу плана.")}
-                  </p>
-                ) : (
-                  <div className="floor-layers">
-                    {activeFloor.tables.map((table) => (
-                      <button
-                        type="button"
-                        key={table.id}
-                        aria-pressed={shownTable?.id === table.id}
-                        onClick={() => setSelected({ kind: "table", id: table.id })}
-                      >
-                        {table.shape === "round" ? <Circle size={17} /> : <Square size={17} />}
-                        <b>{t("Стол {number}", { number: table.id })}</b>
-                        <span>
-                          {table.seats} {t("места")}
-                        </span>
-                      </button>
-                    ))}
-                    {activeFloor.fixtures.map((fixture) => {
-                      const Icon = fixtureIcons[fixture.type];
-                      return (
-                        <button
-                          type="button"
-                          key={fixture.id}
-                          aria-pressed={selectedFixture?.id === fixture.id}
-                          onClick={() => setSelected({ kind: "fixture", id: fixture.id })}
-                        >
-                          <Icon size={17} />
-                          <b>{t(fixtureLabel(fixture.type))}</b>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            </div>
+            <EditorSide
+              floors={floors}
+              floor={activeFloor}
+              table={selectedTable}
+              fixture={selectedFixture}
+              onSelect={setSelected}
+              onSaveTable={(id, seats, shape) =>
+                selectedTable && saveTableInfo(selectedTable, id, seats, shape)
+              }
+              onMoveTable={(floorId) => selectedTable && moveTable(selectedTable, floorId)}
+              onDuplicate={() => selectedTable && duplicateTable(selectedTable)}
+              onQr={() => setQrCodes({ table: selectedTable?.id })}
+              onDeleteTable={() => selectedTable && removeTable(selectedTable)}
+              onUpdateFixture={(changes) =>
+                selectedFixture && updateFixture(selectedFixture.id, changes)
+              }
+              onDeleteFixture={() => selectedFixture && removeFixture(selectedFixture)}
+              onDeleteFloor={() => void removeFloor()}
+            />
           )}
         </aside>
       </div>
-      {/* The handle on the panel's left edge hides it; the closed panel stays as a slim rail of
-          its tabs, and the handle moves to the rail. */}
-      <button
-        type="button"
-        className="floor-panel-handle"
-        aria-label={t(panelOpen ? "Скрыть панель" : "Показать панель")}
-        title={t(panelOpen ? "Скрыть панель" : "Показать панель")}
-        aria-expanded={panelOpen}
-        onClick={() => setPanelOpen((open) => !open)}
-      >
-        <ChevronRight size={16} strokeWidth={2.4} />
-      </button>
+      {/* The handle on the panel's left edge hides it. The closed panel stays as a slim rail of
+          its tabs; any of them opens it again. */}
+      {panelOpen && (
+        <button
+          type="button"
+          className="floor-panel-handle"
+          aria-label={t("Скрыть панель")}
+          title={t("Скрыть панель")}
+          aria-expanded
+          onClick={() => setPanelOpen(false)}
+        >
+          <ChevronRight size={14} strokeWidth={2.4} />
+        </button>
+      )}
       {!panelOpen && (
         <nav className="floor-rail" aria-label={t("Панель зала")}>
           {view === "live" ? (
@@ -1359,7 +1227,7 @@ export function FloorPlan({
                 type="button"
                 key={id}
                 aria-label={t(label)}
-                title={t(label)}
+                data-tooltip={t(label)}
                 onClick={() => openPanel(id)}
               >
                 <Icon size={20} />
@@ -1370,7 +1238,7 @@ export function FloorPlan({
             <button
               type="button"
               aria-label={t("Свойства")}
-              title={t("Свойства")}
+              data-tooltip={t("Свойства")}
               onClick={() => openPanel()}
             >
               <SlidersHorizontal size={20} />
@@ -1378,12 +1246,13 @@ export function FloorPlan({
           )}
         </nav>
       )}
-      {showQrCodes && (
+      {qrCodes && (
         <QrCodesDialog
           venueID={venueID}
           venueName={venueName}
-          tables={allTables}
-          onClose={() => setShowQrCodes(false)}
+          halls={floors.map((floor) => ({ name: floor.name, tables: floor.tables }))}
+          initialTable={qrCodes.table}
+          onClose={() => setQrCodes(null)}
           notify={notify}
         />
       )}

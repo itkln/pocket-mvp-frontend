@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FloorPlan } from "./floor-plan";
 import { tableCountLabel, type VenueFloor } from "./floor/floor-model";
-import { getFloorPlan, saveFloorPlan } from "../../lib/owner-api";
+import { getFloorPlan, listOpenBills, saveFloorPlan } from "../../lib/owner-api";
 import {
   assignTable,
   endShift,
@@ -18,6 +18,7 @@ import {
 vi.mock("../../lib/owner-api", () => ({
   getFloorPlan: vi.fn(),
   saveFloorPlan: vi.fn(),
+  listOpenBills: vi.fn(),
 }));
 
 vi.mock("../../lib/floor-api", () => ({
@@ -80,10 +81,10 @@ describe("FloorPlan", () => {
     const table = () => document.querySelector(".floor-table");
     expect(table()).toHaveTextContent(/01\s*4 места/);
     expect(screen.getByRole("button", { name: "Отменить" })).toBeEnabled();
-    // Seats change right on the plan, in the bar above the selected table.
-    const toolbar = within(screen.getByRole("toolbar", { name: "Стол 01" }));
-    fireEvent.click(toolbar.getByRole("button", { name: "Больше мест" }));
-    fireEvent.click(toolbar.getByRole("button", { name: "Больше мест" }));
+    // The new table opens in the side panel, where its seats change.
+    const panel = within(screen.getByRole("region", { name: "Стол 01" }));
+    fireEvent.click(panel.getByRole("button", { name: "Больше мест" }));
+    fireEvent.click(panel.getByRole("button", { name: "Больше мест" }));
     expect(table()).toHaveTextContent(/01\s*6 мест/);
 
     // The plan saves by itself shortly after the last change.
@@ -94,7 +95,7 @@ describe("FloorPlan", () => {
         ]),
       { timeout: 3000 },
     );
-    await screen.findByText("Изменения сохранены");
+    await screen.findByText("Сохранено");
 
     // Undo steps back through the session; redo returns.
     fireEvent.click(screen.getByRole("button", { name: "Отменить" }));
@@ -111,15 +112,80 @@ describe("FloorPlan", () => {
     vi.mocked(saveFloorPlan).mockImplementation(async (_venueID, floorPlan) => floorPlan);
     render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} initialView="edit" />);
 
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Удалить 1 этаж" })).toBeEnabled(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Удалить 1 этаж" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Удалить зал «1 этаж»" }));
 
     await waitFor(() =>
       expect(screen.queryByRole("tab", { name: /1 этаж/ })).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("tab", { name: /2 этаж/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("edits a table in the side panel, moves it to another hall and takes a removal back", async () => {
+    vi.mocked(getFloorPlan).mockResolvedValue([
+      {
+        id: "floor-1",
+        name: "1 этаж",
+        tables: [
+          { id: "01", seats: 2, x: 10, y: 10, state: "free" },
+          { id: "02", seats: 4, x: 40, y: 10, state: "free", shape: "round" },
+        ],
+        fixtures: [],
+      },
+      { id: "terrace", name: "Терраса", tables: [], fixtures: [] },
+    ]);
+    vi.mocked(saveFloorPlan).mockImplementation(async (_venueID, floorPlan) => floorPlan);
+    render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} initialView="edit" />);
+
+    // With nothing chosen the panel shows the hall and its tables.
+    const hall = within(await screen.findByRole("region", { name: "1 этаж" }));
+    expect(hall.getByText("2 стола · 6 мест")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /1 этаж\s*2/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.click(hall.getByRole("button", { name: /Стол 02/ }));
+
+    const panel = within(screen.getByRole("region", { name: "Стол 02" }));
+    expect(panel.getByRole("button", { name: "Круглый" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(panel.getByRole("button", { name: "Прямоугольный" }));
+    expect(screen.getByRole("button", { name: "Стол 02" })).toHaveAttribute("aria-pressed", "true");
+
+    // Moving it to the terrace leaves this hall with one table, and "Вернуть" brings it back.
+    fireEvent.click(panel.getByRole("button", { name: /Зал/ }));
+    const halls = within(screen.getByRole("listbox", { name: "Перенести в зал" }));
+    expect(halls.getByRole("option", { name: /1 этаж/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(halls.getByRole("option", { name: /Терраса/ }));
+    expect(screen.getByText("Стол 02 перенесён: Терраса")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Терраса\s*1/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Стол 02" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Вернуть" }));
+    expect(screen.getByRole("button", { name: "Стол 02" })).toBeInTheDocument();
+    expect(screen.queryByText("Стол 02 перенесён: Терраса")).not.toBeInTheDocument();
+
+    // Removing asks nothing: the note offers the way back.
+    fireEvent.click(screen.getByRole("button", { name: "Стол 01" }));
+    fireEvent.click(screen.getByRole("button", { name: "Удалить стол" }));
+    expect(screen.queryByRole("button", { name: "Стол 01" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Вернуть" }));
+    expect(screen.getByRole("button", { name: "Стол 01" })).toBeInTheDocument();
+
+    // Walls come from the "+" menu like the rest of the room.
+    fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Стена" }));
+    expect(screen.getByRole("region", { name: "Стена" })).toBeInTheDocument();
+    expect(document.querySelector(".floor-fixture.wall")).toHaveAttribute("aria-label", "Стена");
+    await waitFor(
+      () =>
+        expect(saveFloorPlan).toHaveBeenLastCalledWith(
+          "venue-1",
+          expect.arrayContaining([
+            expect.objectContaining({
+              fixtures: [expect.objectContaining({ type: "wall" })],
+            }),
+          ]),
+        ),
+      { timeout: 3000 },
+    );
   });
 
   it("keeps a long floor list available through the mobile selector", async () => {
@@ -178,6 +244,77 @@ describe("FloorPlan", () => {
       ),
     );
     expect(saveFloorPlan).not.toHaveBeenCalled();
+  });
+
+  it("lists what the table's open bill is made of", async () => {
+    vi.mocked(getFloorPlan).mockResolvedValue([
+      {
+        id: "floor-1",
+        name: "1 этаж",
+        tables: [{ id: "01", seats: 2, x: 5, y: 5, state: "free" }],
+        fixtures: [],
+      },
+    ]);
+    vi.mocked(getLiveFloor).mockResolvedValue(
+      liveFloor({
+        tables: [
+          {
+            identifier: "01",
+            seats: 2,
+            state: "occupied",
+            bill: { id: "bill-1", opened_at: "2026-11-12T17:27:00Z", total_minor: 1240 },
+          },
+        ],
+      }),
+    );
+    vi.mocked(listOpenBills).mockResolvedValue([
+      {
+        id: "bill-1",
+        table_identifier: "01",
+        status: "open",
+        currency: "EUR",
+        opened_at: "2026-11-12T17:27:00Z",
+        subtotal_minor: 1090,
+        tip_minor: 150,
+        tax_minor: 0,
+        service_fee_minor: 0,
+        total_minor: 1240,
+        items: [
+          {
+            order_id: "o1",
+            order_number: 1,
+            name: "Капучино",
+            quantity: 2,
+            unit_price_minor: 350,
+            total_minor: 700,
+          },
+          {
+            order_id: "o1",
+            order_number: 1,
+            name: "Круассан",
+            quantity: 1,
+            unit_price_minor: 390,
+            total_minor: 390,
+          },
+        ],
+      },
+    ]);
+    render(<FloorPlan venueID="venue-1" venueName="Pocket" notify={vi.fn()} />);
+
+    // The lines stay folded under the total until asked for.
+    const toggle = await screen.findByRole("button", { name: /Счёт · с/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(listOpenBills).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    const lines = within(await screen.findByRole("list", { name: "Состав счёта" }));
+    expect(listOpenBills).toHaveBeenCalledWith("venue-1", expect.any(AbortSignal));
+    expect(lines.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/2 ×\s*Капучино\s*€?7[.,]00/),
+      expect.stringMatching(/1 ×\s*Круассан\s*€?3[.,]90/),
+      expect.stringMatching(/Чаевые\s*€?1[.,]50/),
+    ]);
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("list", { name: "Состав счёта" })).not.toBeInTheDocument();
   });
 
   it("shows the live floor and seats, moves and releases parties", async () => {
@@ -396,8 +533,15 @@ describe("FloorPlan", () => {
     expect(hide).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(hide);
     expect(document.querySelector(".floor-page")).toHaveClass("panel-closed");
-    fireEvent.click(screen.getByRole("button", { name: "Показать панель" }));
+    // The handle goes with the panel; a tab of the rail opens the panel on that tab.
+    expect(screen.queryByRole("button", { name: "Скрыть панель" })).not.toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Панель зала" })).getByRole("button", {
+        name: "Брони",
+      }),
+    );
     expect(document.querySelector(".floor-page")).not.toHaveClass("panel-closed");
+    expect(screen.getByRole("tab", { name: /Брони/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("opens the actions of a live table next to it and seats the booking", async () => {

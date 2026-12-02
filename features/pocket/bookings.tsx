@@ -24,6 +24,7 @@ import { seatReservation } from "../../lib/floor-api";
 import { useConfirm } from "./confirm-dialog";
 import { useLocalizedError } from "./error-message";
 import { localeTags, useI18n } from "./i18n";
+import { plural } from "./plural";
 import { reservationStatusLabels } from "./reservation-status";
 import { durationLabel, minutesBetween } from "./floor/live-side";
 import { Button, EmptyIllustration, IconButton, PageHeader, money } from "./ui";
@@ -33,16 +34,6 @@ const shiftDate = (date: string, days: number) => {
   const value = new Date(`${date}T00:00:00Z`);
   value.setUTCDate(value.getUTCDate() + days);
   return value.toISOString().slice(0, 10);
-};
-
-// Picks the Russian plural form (one, few, many); the other languages carry their own wording
-// in each of the three rows.
-const plural = (count: number, forms: [string, string, string]) => {
-  const tens = count % 10;
-  const hundreds = count % 100;
-  if (tens === 1 && hundreds !== 11) return forms[0];
-  if (tens >= 2 && tens <= 4 && (hundreds < 12 || hundreds > 14)) return forms[1];
-  return forms[2];
 };
 
 const finished: BookingStatus[] = ["completed", "cancelled", "no_show"];
