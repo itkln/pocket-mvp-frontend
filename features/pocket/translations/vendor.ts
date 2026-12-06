@@ -2,6 +2,59 @@ import type { TranslationRow } from "./types";
 
 // Pocket Vendor: owner and staff workspace.
 export const vendorTranslations: TranslationRow[] = [
+  // Company details for receipts (V-30).
+  ["Реквизиты", "Company details", "Реквізити", "Údaje o firme"],
+  [
+    "Компания, которая продаёт гостю. Нужна для чеков, на странице её не видно.",
+    "The company that sells to the guest. Needed for receipts, not shown on your page.",
+    "Компанія, яка продає гостю. Потрібна для чеків, на сторінці її не видно.",
+    "Firma, ktorá predáva hosťovi. Potrebná na účtenky, na stránke sa nezobrazuje.",
+  ],
+  ["Название юрлица", "Company name", "Назва юрособи", "Obchodné meno"],
+  ["Юридический адрес", "Registered address", "Юридична адреса", "Sídlo"],
+  [
+    "IČ DPH, если платите DPH",
+    "IČ DPH, if you pay VAT",
+    "IČ DPH, якщо сплачуєте DPH",
+    "IČ DPH, ak ste platiteľ DPH",
+  ],
+  [
+    "Укажите название юрлица",
+    "Enter the company name",
+    "Вкажіть назву юрособи",
+    "Zadajte obchodné meno",
+  ],
+  [
+    "Укажите юридический адрес",
+    "Enter the registered address",
+    "Вкажіть юридичну адресу",
+    "Zadajte sídlo",
+  ],
+  [
+    "Проверьте IČO: 8 цифр",
+    "Check the IČO: 8 digits",
+    "Перевірте IČO: 8 цифр",
+    "Skontrolujte IČO: 8 číslic",
+  ],
+  [
+    "Проверьте DIČ: 10 цифр",
+    "Check the DIČ: 10 digits",
+    "Перевірте DIČ: 10 цифр",
+    "Skontrolujte DIČ: 10 číslic",
+  ],
+  [
+    "Проверьте IČ DPH: SK и 10 цифр",
+    "Check the IČ DPH: SK and 10 digits",
+    "Перевірте IČ DPH: SK і 10 цифр",
+    "Skontrolujte IČ DPH: SK a 10 číslic",
+  ],
+  ["Проверьте номер", "Check the number", "Перевірте номер", "Skontrolujte číslo"],
+  [
+    "Проверьте реквизиты",
+    "Check the company details",
+    "Перевірте реквізити",
+    "Skontrolujte údaje o firme",
+  ],
   // Floor screen: the live floor and seating.
   ["Круглый стол", "Round table", "Круглий стіл", "Okrúhly stôl"],
   ["Привязка к сетке", "Snap to grid", "Прив'язка до сітки", "Prichytávanie k mriežke"],
@@ -2063,7 +2116,6 @@ export const vendorTranslations: TranslationRow[] = [
     "Suma sa zmenila z {old} na {new}. Skontrolujte účet s hosťami znova.",
   ],
   ["Сумма сверена", "Amount checked", "Суму звірено", "Suma skontrolovaná"],
-  ["Способ оплаты", "Payment method", "Спосіб оплати", "Spôsob platby"],
   ["Наличные", "Cash", "Готівка", "Hotovosť"],
   ["Карта", "Card", "Картка", "Karta"],
   [

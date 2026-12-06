@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { APIError } from "../../../lib/api-client";
 import { listOpenBills, settleBill, type OpenTableBill } from "../../../lib/owner-api";
 import { I18nProvider, translate } from "../i18n";
-import { TableBillRequests } from "./table-bills";
+import { forgetBillCalls, TableBillRequests } from "./table-bills";
 
 vi.mock("../../../lib/owner-api", async (original) => ({
   ...(await original<object>()),
@@ -54,6 +54,7 @@ const poll = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  forgetBillCalls();
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute("open", "");
   };

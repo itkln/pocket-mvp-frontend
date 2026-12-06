@@ -4,10 +4,12 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import Link from "next/link";
 import { ChevronDown, Menu, UserRound, X } from "lucide-react";
 import { localeOptions } from "@pocket/features/pocket/i18n";
+import { LocaleFlag } from "@pocket/features/pocket/customer/locale-flag";
 import type { Locale } from "@pocket/features/pocket/locales";
 import { landingCopy, landingPath } from "./landing-copy";
 import { LandingForm } from "./landing-form";
 import { LandingHero, LandingTopics } from "./landing-hero";
+import { privacyCopy, privacyPath } from "./privacy-copy";
 import s from "./landing.module.css";
 
 const lines = (items: string[]) => items.map((line) => <span key={line}>{line}</span>);
@@ -45,7 +47,7 @@ function LanguageMenu({
               lang={option.value === "ua" ? "uk" : option.value}
               aria-current={option.value === locale ? "true" : undefined}
             >
-              <span>{option.short}</span>
+              <LocaleFlag locale={option.value} size={22} />
               {option.label}
             </a>
           </li>
@@ -657,6 +659,7 @@ export default function Landing({ locale = "ru" }: { locale?: Locale }) {
                   {name}
                 </a>
               ))}
+              <Link href={privacyPath(locale)}>{privacyCopy[locale].title}</Link>
             </nav>
             <div className={s.footerButtons}>
               <a className={`${s.button} ${s.smallButton}`} href="#callback">

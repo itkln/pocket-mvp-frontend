@@ -675,6 +675,35 @@ describe("QR table ordering on the venue page", () => {
     },
   );
 
+  it("opens the review of an order chosen to repeat in the table home history", async () => {
+    vi.mocked(getVenueOrderHistory).mockResolvedValue({
+      orders: [],
+      scope: "device",
+      scope_key: "device-a",
+    });
+    vi.mocked(getPublicVenueMenu).mockResolvedValue([
+      { ...menu[0], items: [{ ...menu[0].items[0], price_minor: 1500 }] },
+    ]);
+    const takeRepeat = vi.fn((handle: (order: TableOrder) => void) => handle(receipt));
+    render(
+      <I18nProvider initialLocale="ru">
+        <TableVenueScreen
+          token={token}
+          onBack={vi.fn()}
+          repeatOrder={receipt}
+          takeRepeat={takeRepeat}
+        />
+      </I18nProvider>,
+    );
+    const history = within(
+      await screen.findByRole("dialog", { name: "История заказов в заведении" }),
+    );
+    expect(await history.findByText(/Цена изменилась: 12,00.*15,00/)).toBeInTheDocument();
+    expect(history.getByRole("heading", { name: "Повторить заказ" })).toBeInTheDocument();
+    expect(takeRepeat).toHaveBeenCalledTimes(1);
+    expect(createTableOrder).not.toHaveBeenCalled();
+  });
+
   it("limits the repeat quantity to 30, keeps focus on the counter and leaves history unchanged", async () => {
     const old = { ...receipt, items: [{ ...receipt.items[0], quantity: 29 }] };
     vi.mocked(getVenueOrderHistory).mockResolvedValue({

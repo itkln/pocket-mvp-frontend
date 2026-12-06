@@ -88,6 +88,8 @@ export function VenuePage() {
       key={page.venue.id}
       venue={page.venue}
       notify={page.notify}
+      notifyError={page.notifyError}
+      owner
       onUpdate={page.updateVenue}
       onDelete={page.removeVenue}
     />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { sidebarCollapsedKey } from "../features/pocket/model";
-import type { OwnerOrder } from "../lib/owner-api";
+import type { OpenTableBill, OwnerOrder } from "../lib/owner-api";
 import { type AppNotification } from "../features/pocket/navigation";
 
 export function useAppShell(scope?: string) {
@@ -62,6 +62,23 @@ export function useAppShell(scope?: string) {
     [scope],
   );
 
+  const notifyBillCalls = useCallback(
+    (bills: OpenTableBill[]) => {
+      const entries = bills.map((bill) => ({
+        id: `${scope}:bill:${bill.id}:${bill.payment_requested_at}`,
+        scope,
+        message: "Стол {number} просит рассчитать",
+        messageParams: { number: bill.table_identifier },
+        billID: bill.id,
+        createdAt: Date.now(),
+        read: false,
+        bannerPending: true,
+      }));
+      setNotifications((current) => [...entries, ...current].slice(0, 20));
+    },
+    [scope],
+  );
+
   const dismissOrderBanner = useCallback((id: AppNotification["id"]) => {
     setNotifications((current) =>
       current.map((item) => (item.id === id ? { ...item, bannerPending: false } : item)),
@@ -90,6 +107,7 @@ export function useAppShell(scope?: string) {
     orderBanner,
     dismissOrderBanner,
     notifyOrders,
+    notifyBillCalls,
     mobileNav,
     sidebarCollapsed,
     setMobileNav,

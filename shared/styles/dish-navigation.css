@@ -1333,12 +1333,6 @@
   font-weight: 600;
   line-height: 1.45;
 }
-.pocket-dish .dish-table-zero {
-  margin: 4px 0 0;
-  color: var(--dish-text);
-  font-size: 20px;
-  font-weight: 700;
-}
 
 /* Design mock-up: payment method choice on the table bill (not wired; V-TBL-06/08). */
 .pocket-dish .dish-table-payment {

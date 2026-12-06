@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, LogOut, Pencil, X } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, LogOut, Pencil } from "lucide-react";
 import { type AuthUser } from "../../../lib/auth-api";
 import { userInitials } from "../model";
 import { useI18n } from "../i18n";
@@ -37,14 +37,6 @@ function HeartSolid({ size = 18 }: ProfileIconProps) {
   );
 }
 
-function BellSolid({ size = 18 }: ProfileIconProps) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 23a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 23Zm8-6-1.5-2.5V9a6.5 6.5 0 0 0-5-6.32V2a1.5 1.5 0 0 0-3 0v.68A6.5 6.5 0 0 0 5.5 9v5.5L4 17a1.33 1.33 0 0 0 1.14 2h13.72A1.33 1.33 0 0 0 20 17Z" />
-    </svg>
-  );
-}
-
 function UserSolid({ size = 18 }: ProfileIconProps) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -73,7 +65,6 @@ export function GuestProfile({
   const links = [
     { label: "Мои брони", screen: "reservations", icon: CalendarSolid, tone: "blue" },
     { label: "Сохранённые места", screen: "saved", icon: HeartSolid, tone: "pink" },
-    { label: "Уведомления", screen: "notifications", icon: BellSolid, tone: "yellow" },
   ];
   return (
     <section className="dish-profile">
@@ -133,20 +124,16 @@ export function GuestSettings({
   onUpdate,
   notify,
   onEditProfile,
-  notifications = false,
   initialSection,
   onBack,
 }: ProfileProps & {
   onUpdate: (user: AuthUser) => void;
   notify: (message: string) => void;
-  notifications?: boolean;
   initialSection?: "profile" | "security";
   onBack?: () => void;
 }) {
   const { t } = useI18n();
-  const [section, setSection] = useState<"profile" | "security" | "notifications" | null>(
-    notifications ? "notifications" : (initialSection ?? null),
-  );
+  const [section, setSection] = useState<"profile" | "security" | null>(initialSection ?? null);
   // The e-mail or password editor open inside Security; the header back closes it first.
   const [editor, setEditor] = useState<"email" | "password" | null>(null);
   return (
@@ -161,7 +148,7 @@ export function GuestSettings({
               ? setEditor(null)
               : onBack
                 ? onBack()
-                : section && !notifications
+                : section
                   ? setSection(null)
                   : onNavigate("profile")
           }
@@ -178,9 +165,7 @@ export function GuestSettings({
                   ? "Личные данные"
                   : section === "security"
                     ? "Безопасность"
-                    : section === "notifications"
-                      ? "Уведомления"
-                      : "Настройки",
+                    : "Настройки",
           )}
         </h1>
         <span />
@@ -240,86 +225,5 @@ export function GuestSettings({
         </>
       )}
     </section>
-  );
-}
-
-export function GuestProfileDialog({
-  open,
-  section = "profile",
-  user,
-  notify,
-  onUpdate,
-  onClose,
-}: {
-  open: boolean;
-  user: AuthUser;
-  notify: (message: string) => void;
-  section?: "profile" | "security" | "notifications";
-  onUpdate: (user: AuthUser) => void;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const element = dialog.current;
-    const media = window.matchMedia("(min-width: 761px)");
-    if (!media.matches) return;
-    element?.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnMobile = () => {
-      if (!media.matches) element?.close();
-    };
-    media.addEventListener("change", closeOnMobile);
-    return () => {
-      media.removeEventListener("change", closeOnMobile);
-      document.body.style.overflow = previousOverflow;
-      element?.close();
-    };
-  }, [open]);
-  const title =
-    section === "security"
-      ? "Безопасность"
-      : section === "notifications"
-        ? "Уведомления"
-        : "Личные данные";
-  return (
-    <dialog
-      ref={dialog}
-      className="dish-profile-dialog"
-      data-section={section}
-      aria-labelledby="dish-profile-dialog-title"
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) dialog.current?.close();
-      }}
-    >
-      {open && (
-        <div className="dish-profile-dialog-content">
-          <div className="dish-dialog-heading">
-            <h2 id="dish-profile-dialog-title">{t(title)}</h2>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t("Закрыть")}
-              onClick={() => dialog.current?.close()}
-            >
-              <X size={22} />
-            </button>
-          </div>
-          <AccountScreen
-            embedded
-            key={section}
-            initialSection={section}
-            user={user}
-            notify={notify}
-            onUpdate={onUpdate}
-            onLogout={() => {}}
-            onProfileSaved={section === "profile" ? () => dialog.current?.close() : undefined}
-          />
-        </div>
-      )}
-    </dialog>
   );
 }

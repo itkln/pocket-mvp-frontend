@@ -97,10 +97,9 @@ describe("customer header", () => {
     );
     const trigger = screen.getByRole("button", { name: "Меню аккаунта" });
     for (const [label, route] of [
-      ["Личные данные", "profile"],
+      ["Личные данные", "settings?section=profile"],
       ["Мои брони", "reservations"],
-      ["Уведомления", "notifications"],
-      ["Безопасность", "settings"],
+      ["Безопасность", "settings?section=security"],
     ]) {
       fireEvent.click(trigger);
       fireEvent.click(screen.getByRole("menuitem", { name: label }));

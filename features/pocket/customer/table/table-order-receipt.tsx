@@ -10,11 +10,11 @@ import {
   ConciergeBell,
   ReceiptText,
   Send,
-  Wallet,
   X,
 } from "lucide-react";
 import type { TableOrder } from "../../../../lib/table-orders-api";
 import { localeTags, useI18n } from "../../i18n";
+import { VisitReceipt } from "./visit-receipt";
 import { TipBreakdown } from "../tip-picker";
 
 // The waiter takes the order new -> preparing -> served -> completed (no accepted or ready step).
@@ -73,6 +73,7 @@ export function TableOrderReceipt({
   const { locale, t } = useI18n();
   const receiptID = useId();
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [visitOpen, setVisitOpen] = useState(false);
   const money = (amount: number) =>
     new Intl.NumberFormat(localeTags[locale], {
       style: "currency",
@@ -108,10 +109,6 @@ export function TableOrderReceipt({
           <p>{help}</p>
           <div className="venue-table-sent-chips">
             <span>№{order.number}</span>
-            <span>
-              <Wallet size={16} aria-hidden="true" />
-              {t("Оплата в заведении")}
-            </span>
           </div>
         </div>
         <div className="venue-table-sent-card">
@@ -293,7 +290,23 @@ export function TableOrderReceipt({
                 <span>{t("Итого")}</span>
                 <strong>{money(order.total_minor)}</strong>
               </div>
-              <p className="venue-table-receipt-payment">{t("Оплата в заведении")}</p>
+              <p className="venue-table-receipt-payment">
+                {t(order.receipt_bill_id ? "Оплачено" : "Оплата в заведении")}
+              </p>
+              {order.receipt_bill_id && (
+                <button
+                  className="venue-visit-receipt-button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setVisitOpen(true)}
+                >
+                  <ReceiptText size={18} aria-hidden="true" />
+                  {t("Чек визита")}
+                </button>
+              )}
+              {order.receipt_bill_id && visitOpen && (
+                <VisitReceipt billID={order.receipt_bill_id} onClose={() => setVisitOpen(false)} />
+              )}
               {order.notes && (
                 <div className="venue-table-order-result-notes">
                   <strong>{t("Комментарий к заказу")}</strong>
@@ -311,7 +324,7 @@ export function TableOrderReceipt({
 }
 
 // "1 позиция", "2 позиции", "5 позиций": the i18n pattern translates all three forms.
-const itemsLabel = (count: number) => {
+export const itemsLabel = (count: number) => {
   const tens = count % 100;
   const ones = count % 10;
   const word =

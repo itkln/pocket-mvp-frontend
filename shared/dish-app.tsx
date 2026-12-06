@@ -5,9 +5,9 @@ import { useRouter, usePathname, useSearchParams, useSelectedLayoutSegment } fro
 import { CircleCheck, Menu, Search } from "lucide-react";
 import { getCurrentUser, logout, type AuthUser } from "../lib/auth-api";
 import { dishAuthPath } from "../lib/dish-auth-navigation";
+import type { TableOrder } from "../lib/table-orders-api";
 import { VenueOrderHistoryDialog } from "../features/pocket/customer/table/venue-order-history-dialog";
 import { DishCatalogHeader } from "../features/pocket/customer/catalog-header";
-import { GuestProfileDialog } from "../features/pocket/customer/profile";
 import { useI18n } from "../features/pocket/i18n";
 import { VenueMenuSettings } from "../features/pocket/customer/venue-menu-settings";
 import { DishNavigationContext } from "../features/pocket/customer/dish-navigation";
@@ -48,7 +48,7 @@ export default function DishApp({
   const [toast, setToast] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [section, setSection] = useState<"profile" | "security" | "notifications" | null>(null);
+  const [repeatOrder, setRepeatOrder] = useState<TableOrder | null>(null);
   const [menuQuery, setMenuQuery] = useState(params.get("q") ?? "");
   const basePath = `/${locale}/${qrToken ? `qr/${encodeURIComponent(qrToken)}` : `r/${encodeURIComponent(venueID ?? "")}`}`;
   const publicScreen = publicScreens.includes(screen);
@@ -58,7 +58,6 @@ export default function DishApp({
     setRouteKey(pathname);
     setMenuQuery(params.get("q") ?? "");
     setSettingsPage(null);
-    setSection(null);
     setHistoryOpen(false);
     setSigningOut(false);
   }
@@ -97,7 +96,6 @@ export default function DishApp({
     try {
       await logout();
       setUser(null);
-      setSection(null);
       router.push(basePath);
     } catch {
       setSigningOut(false);
@@ -107,8 +105,9 @@ export default function DishApp({
   const tableEntry = screen === "table-home" || screen === "table-bill";
   const venueScreen = screen === "menu" || screen === "table" || screen === "reservation";
   const edit = () => {
-    if (window.matchMedia("(min-width: 761px)").matches) setSection("profile");
-    else navigate("settings");
+    navigate(
+      window.matchMedia("(min-width: 761px)").matches ? "settings?section=profile" : "settings",
+    );
   };
   if (!ready && !publicScreen)
     return <main className="auth-loading">{t("Проверяем сессию...")}</main>;
@@ -128,6 +127,12 @@ export default function DishApp({
           editProfile: edit,
           openSettings: setSettingsPage,
           openHistory: () => setHistoryOpen(true),
+          repeatOrder,
+          takeRepeat: (handle) => {
+            if (!repeatOrder) return;
+            setRepeatOrder(null);
+            handle(repeatOrder);
+          },
         }}
       >
         <div
@@ -137,11 +142,9 @@ export default function DishApp({
             user={user}
             screen={screen}
             searchQuery={menuQuery}
-            onSearch={(value) => {
-              setMenuQuery(value);
-              // On the QR welcome and bill pages the search opens the table menu.
-              if (tableEntry) router.push(`${basePath}/menu`);
-            }}
+            // The QR welcome and bill pages have no menu to search: the header shows no search.
+            showSearch={!tableEntry}
+            onSearch={setMenuQuery}
             searchAutoFocus={params.get("search") === "1"}
             onNavigate={navigate}
             onLogin={() =>
@@ -154,7 +157,6 @@ export default function DishApp({
               )
             }
             onLogout={signOut}
-            onAccountSection={setSection}
             onOrderHistory={venueID || qrToken ? () => setHistoryOpen(true) : undefined}
           />
           {!tableEntry && (
@@ -214,16 +216,15 @@ export default function DishApp({
                   router.push(dishAuthPath(locale, "login", `${pathname}${window.location.search}`))
                 }
                 onClose={() => setHistoryOpen(false)}
-              />
-            )}
-            {user && (
-              <GuestProfileDialog
-                open={!!section}
-                section={section ?? "profile"}
-                user={user}
-                notify={notify}
-                onUpdate={setUser}
-                onClose={() => setSection(null)}
+                onRepeat={
+                  qrToken
+                    ? (order) => {
+                        setHistoryOpen(false);
+                        setRepeatOrder(order);
+                        if (screen !== "menu") router.push(`${basePath}/menu`);
+                      }
+                    : undefined
+                }
               />
             )}
           </TooltipContext.Provider>

@@ -26,3 +26,24 @@ it("does not let an older toast's timer hide a newer one", () => {
   act(() => vi.advanceTimersByTime(2000));
   expect(result.current.toast).toBeNull();
 });
+
+it("lists a table asking for the bill and shows it as the banner", () => {
+  const { result } = renderHook(() => useAppShell("scope"));
+  act(() =>
+    result.current.notifyBillCalls([
+      {
+        id: "bill-07",
+        table_identifier: "07",
+        payment_requested_at: "2026-11-12T19:00:00Z",
+      } as Parameters<typeof result.current.notifyBillCalls>[0][number],
+    ]),
+  );
+  expect(result.current.orderBanner).toMatchObject({
+    billID: "bill-07",
+    message: "Стол {number} просит рассчитать",
+    messageParams: { number: "07" },
+  });
+  act(() => vi.advanceTimersByTime(8000));
+  expect(result.current.orderBanner).toBeUndefined();
+  expect(result.current.notifications).toHaveLength(1);
+});

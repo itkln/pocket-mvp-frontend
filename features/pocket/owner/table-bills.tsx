@@ -15,8 +15,25 @@ import { Button, IconButton, money } from "../ui";
 
 const refreshEvery = 10_000;
 
+// Tables already known to have asked for the bill, per venue. Shared by the bills panel of the
+// orders screen and the watcher of the other screens, so a call rings once wherever staff are.
+const billCallsSeen = new Map<string, Set<string>>();
+const callKey = (bill: OpenTableBill) => `${bill.id}:${bill.payment_requested_at}`;
+
+// Returns the bills whose call is new since the last look; the first look only remembers them.
+export function noticeBillCalls(venueID: string, bills: OpenTableBill[]) {
+  const called = bills.filter((bill) => bill.payment_requested_at);
+  const previous = billCallsSeen.get(venueID);
+  billCallsSeen.set(venueID, new Set(called.map(callKey)));
+  return previous ? called.filter((bill) => !previous.has(callKey(bill))) : [];
+}
+
+export function forgetBillCalls() {
+  billCallsSeen.clear();
+}
+
 // Two short descending tones: a table asks for the bill (orders use rising tones).
-function useBillCallSound() {
+export function useBillCallSound() {
   const audio = useRef<AudioContext | null>(null);
   useEffect(() => {
     if (typeof AudioContext === "undefined") return;
@@ -62,7 +79,6 @@ export function TableBillRequests({ venueID }: { venueID: string }) {
   const [openID, setOpenID] = useState("");
   const [settled, setSettled] = useState<BillSettlement | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
-  const known = useRef<Set<string> | null>(null);
   const ring = useBillCallSound();
   const reload = useRef<() => Promise<OpenTableBill[] | undefined>>(async () => undefined);
 
@@ -73,9 +89,7 @@ export function TableBillRequests({ venueID }: { venueID: string }) {
         const next = await listOpenBills(venueID);
         if (!active) return;
         const called = next.filter((bill) => bill.payment_requested_at).map((bill) => bill.id);
-        const previous = known.current;
-        const added = previous ? called.filter((id) => !previous.has(id)) : [];
-        known.current = new Set(called);
+        const added = noticeBillCalls(venueID, next).map((bill) => bill.id);
         if (added.length) {
           setFresh((current) => [...new Set([...current, ...added])]);
           ring();

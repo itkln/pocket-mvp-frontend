@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Bell,
   CalendarDays,
   Check,
   ChevronDown,
@@ -38,7 +37,6 @@ type DishCatalogHeaderProps = {
   onLogin: () => void;
   onLogout: () => void;
   onOrderHistory?: () => void;
-  onAccountSection?: (section: "profile" | "security" | "notifications") => void;
 };
 
 const productName = "Pocket Dish";
@@ -55,7 +53,6 @@ export function DishCatalogHeader({
   onLogin,
   onLogout,
   onOrderHistory,
-  onAccountSection,
 }: DishCatalogHeaderProps) {
   const { locale, setLocale, t } = useI18n();
   const router = useRouter();
@@ -126,33 +123,19 @@ export function DishCatalogHeader({
     router.replace(`${replacePathLocale(pathname, value)}${window.location.search}`);
   };
   const accountItems = [
-    {
-      label: "Личные данные",
-      screen: "profile",
-      icon: UserRound,
-      tone: "blue",
-      accountSection: "profile" as const,
-    },
+    { label: "Личные данные", screen: "settings?section=profile", icon: UserRound, tone: "blue" },
     { label: "Мои брони", screen: "reservations", icon: CalendarDays, tone: "orange" },
     ...(onOrderHistory
       ? [{ label: "История заказов", screen: "order-history", icon: Receipt, tone: "green" }]
       : []),
     {
-      label: "Уведомления",
-      screen: "notifications",
-      icon: Bell,
-      tone: "red",
-      accountSection: "notifications" as const,
-    },
-    {
       label: "Безопасность",
-      screen: "settings",
+      screen: "settings?section=security",
       icon: ShieldCheck,
       tone: "violet",
-      accountSection: "security" as const,
     },
   ];
-  const accountScreen = ["profile", "settings", "notifications"].includes(screen);
+  const accountScreen = ["profile", "settings"].includes(screen);
   return (
     <header
       aria-label={t("Навигация {product}", { product: productName })}
@@ -337,7 +320,7 @@ export function DishCatalogHeader({
                   <span>{user.email}</span>
                 </div>
               </div>
-              {accountItems.map(({ label, screen: target, icon: Icon, tone, accountSection }) => (
+              {accountItems.map(({ label, screen: target, icon: Icon, tone }) => (
                 <button
                   key={`${target}-${label}`}
                   type="button"
@@ -345,7 +328,6 @@ export function DishCatalogHeader({
                   onClick={() => {
                     setAccountOpen(false);
                     if (target === "order-history") onOrderHistory?.();
-                    else if (accountSection && onAccountSection) onAccountSection(accountSection);
                     else onNavigate(target);
                   }}
                 >

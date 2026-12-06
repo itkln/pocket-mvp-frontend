@@ -13,8 +13,11 @@ import {
 import {
   callTableStaff,
   getTableBill,
+  getTableReceipt,
+  getVenueOrderHistory,
   resolveTableQR,
   type TableBill,
+  type TableReceipt,
 } from "../../../lib/table-orders-api";
 import { I18nProvider, translate } from "../i18n";
 
@@ -34,6 +37,8 @@ vi.mock("../../../lib/table-orders-api", () => ({
   resolveTableQR: vi.fn(),
   getTableBill: vi.fn(),
   callTableStaff: vi.fn(),
+  getTableReceipt: vi.fn(),
+  getVenueOrderHistory: vi.fn(),
 }));
 vi.mock("../../../lib/public-catalog-api", async (original) => ({
   ...(await original<object>()),
@@ -98,6 +103,7 @@ const show = (billPage = false) => {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getTableReceipt).mockReset().mockRejectedValue(new Error("no receipt"));
   localStorage.clear();
   sessionStorage.clear();
   window.matchMedia = vi.fn().mockImplementation(() => ({
@@ -126,10 +132,15 @@ beforeEach(() => {
   ] as PublicMenuCategory[]);
   vi.mocked(getTableBill).mockResolvedValue(null);
 });
-it("opens a public QR landing with venue, table and both actions without creating a bill", async () => {
+it("opens a public QR landing with venue, table, both actions and the table's empty total", async () => {
   show();
   expect(await screen.findByRole("heading", { name: "Pocket Bistro" })).toBeInTheDocument();
-  expect(screen.getByText("Стол 07")).toBeInTheDocument();
+  // The table chip (computers) and the table line under the name (phones).
+  expect(screen.getAllByText("Стол 07")).toHaveLength(2);
+  // The phone's venue block: info and reviews open from it.
+  const block = within(screen.getByRole("region", { name: "Pocket Bistro" }));
+  expect(block.getByRole("button", { name: "Информация" })).toBeInTheDocument();
+  expect(block.getByRole("button", { name: /Отзывы/ })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Оплатить счёт/ })).toHaveAttribute(
     "href",
     "/ru/qr/test-token/bill",
@@ -138,12 +149,59 @@ it("opens a public QR landing with venue, table and both actions without creatin
     "href",
     "/ru/qr/test-token/menu",
   );
-  expect(getTableBill).not.toHaveBeenCalled();
+  const total = within(screen.getByRole("region", { name: "Общий счёт" }));
+  expect(await total.findByText("Пока нет заказов")).toBeInTheDocument();
+  expect(getTableBill).toHaveBeenCalledWith("test-token", expect.any(AbortSignal));
+  expect(callTableStaff).not.toHaveBeenCalled();
   expect(replace).not.toHaveBeenCalled();
+});
+it("shows the table's running total on the table home", async () => {
+  vi.mocked(getTableBill).mockResolvedValue(bill);
+  show();
+  const total = within(await screen.findByRole("region", { name: "Общий счёт" }));
+  expect(await total.findByText("34,50 €")).toBeInTheDocument();
+  expect(total.getByText("3 блюда")).toBeInTheDocument();
+});
+it("counts a signed-in guest's orders on the History tile and opens the history", async () => {
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "guest",
+    email: "guest@example.com",
+    first_name: "Гость",
+    last_name: "",
+    role: "customer",
+    capabilities: ["customer"],
+  });
+  vi.mocked(getVenueOrderHistory).mockResolvedValue({
+    scope_key: "guest",
+    scope: "account",
+    orders: [
+      {
+        id: "order-12",
+        number: 12,
+        status: "served",
+        table_identifier: "07",
+        total_minor: 2600,
+        currency: "EUR",
+        notes: "",
+        created_at: new Date().toISOString(),
+        items: [{ menu_item_id: "pasta", name: "Паста", quantity: 2, unit_price_minor: 1300 }],
+      },
+    ],
+  });
+  show();
+  const tile = await screen.findByRole("button", { name: /История заказов/ });
+  await waitFor(() => expect(tile).toHaveTextContent("1 заказ"));
+  fireEvent.click(tile);
+  expect(
+    await within(await screen.findByRole("dialog", { name: "История заказов" })).findByRole(
+      "button",
+      { name: /12/ },
+    ),
+  ).toBeInTheDocument();
 });
 it("opens the order history from the table home and asks a guest to sign in first", async () => {
   show();
-  fireEvent.click(await screen.findByRole("button", { name: "История заказов" }));
+  fireEvent.click(await screen.findByRole("button", { name: /История заказов/ }));
   const history = within(await screen.findByRole("dialog", { name: "История заказов" }));
   expect(history.getByText("Войдите, чтобы увидеть заказы")).toBeInTheDocument();
   fireEvent.click(history.getByRole("button", { name: "Войти" }));
@@ -227,7 +285,8 @@ it("keeps the last bill on a failed refresh, says the connection dropped and ret
   await waitFor(() =>
     expect(screen.getByText("Итого").nextElementSibling).toHaveTextContent("39,50"),
   );
-  expect(screen.getAllByText("Кофе")).toHaveLength(2);
+  expect(screen.getAllByText("Кофе")).toHaveLength(1);
+  expect(screen.getByText(/^2 × 5,00/)).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 it("calls the staff to settle, shows the call and does not treat it as a payment", async () => {
@@ -311,14 +370,49 @@ it("keeps a call made from another phone and confirms the payment with a zero bi
   vi.mocked(getTableBill)
     .mockResolvedValueOnce({ ...bill, payment_requested_at: "2026-11-08T12:30:00Z" })
     .mockResolvedValueOnce(null);
+  vi.mocked(getTableReceipt)
+    .mockResolvedValueOnce({
+      items: [{ name: "Паста", quantity: 2, unit_price_minor: 1200, total_minor: 2400 }],
+      total_minor: 2640,
+      currency: "EUR",
+    } as TableReceipt)
+    .mockRejectedValue(new Error("offline"));
   show(true);
   expect(await screen.findByText("Сотрудник уже идёт")).toBeInTheDocument();
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await screen.findByRole("heading", { name: "Оплата подтверждена" });
-  expect(screen.getByText(/Текущий счёт: 0,00/)).toBeInTheDocument();
+  expect(screen.getByText("Текущий счёт")).toHaveTextContent(/0,00/);
   expect(screen.queryByText("Паста")).not.toBeInTheDocument();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Чек визита.*1 позиция · оплачено 26,40/ }),
+  );
+  expect(await screen.findByText(/Не удалось загрузить чек/)).toBeInTheDocument();
+  expect(getTableReceipt).toHaveBeenCalledWith("visit", expect.anything());
+});
+it("merges the same dish at the same price from several orders", async () => {
+  const dish = {
+    menu_item_id: "shakshuka",
+    name: "Шакшука",
+    quantity: 1,
+    unit_price_minor: 1090,
+    total_minor: 1090,
+  };
+  vi.mocked(getTableBill).mockResolvedValue({
+    ...bill,
+    items: [
+      { ...dish, order_id: "one", order_number: 1 },
+      { ...dish, order_id: "two", order_number: 2 },
+      { ...dish, order_id: "three", order_number: 3, unit_price_minor: 1200, total_minor: 1200 },
+    ],
+  });
+  show(true);
+  const rows = (await screen.findAllByText("Шакшука")).map((name) => name.closest("li"));
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toHaveTextContent(/2 × 10,90.*21,80/);
+  expect(rows[1]).toHaveTextContent(/1 × 12,00.*12,00/);
+  expect(screen.getByText("3 блюда")).toBeInTheDocument();
 });
 it("says when the staff could not be called and lets the guest try again", async () => {
   vi.mocked(getTableBill).mockResolvedValue(bill);
@@ -395,4 +489,17 @@ it("provides entry and bill labels in every supported language", () => {
       "Не удалось вызвать сотрудника. Проверьте подключение и попробуйте ещё раз.",
     ])
       expect(translate(label, locale)).not.toBe(label);
+});
+it("opens the venue's information from the table home: open status, route, hours and contacts", async () => {
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Информация" }));
+  const panel = within(screen.getByRole("dialog", { name: "Информация" }));
+  expect(panel.getByRole("link", { name: /Маршрут/ })).toHaveAttribute(
+    "href",
+    expect.stringContaining("google.com/maps/dir/"),
+  );
+  expect(panel.getByRole("button", { name: "Закрыть" })).toHaveFocus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("dialog", { name: "Информация" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Информация" })).toHaveFocus();
 });

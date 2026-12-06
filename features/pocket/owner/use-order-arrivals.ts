@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OwnerOrder } from "../../../lib/owner-api";
 
-export function useOrderArrivals(scope?: string, onArrivals?: (orders: OwnerOrder[]) => void) {
-  const seen = useRef<Set<string> | null>(null);
+// `known` seeds the orders already seen (e.g. by another screen), so they do not ring again.
+export function useOrderArrivals(
+  scope?: string,
+  onArrivals?: (orders: OwnerOrder[]) => void,
+  known?: OwnerOrder[],
+) {
+  const seen = useRef<Set<string> | null>(
+    known?.length ? new Set(known.map((order) => order.id)) : null,
+  );
   const audio = useRef<AudioContext | null>(null);
   const storageKey = scope && `vendor.opened-orders:${scope}`;
   const [opened, setOpened] = useState<Set<string>>(() => {

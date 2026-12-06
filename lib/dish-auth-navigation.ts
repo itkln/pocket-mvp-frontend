@@ -18,7 +18,7 @@ export function dishReturnTo(value: string | undefined, locale: Locale): string 
     (screen === "r" || screen === "qr") &&
     Boolean(id && /^[a-zA-Z0-9_-]+$/.test(id)) &&
     rest.length === 1 &&
-    (["profile", "reservations", "settings", "notifications"].includes(rest[0]) ||
+    (["profile", "reservations", "settings"].includes(rest[0]) ||
       (screen === "r" ? ["reservation", "menu"] : ["menu", "bill"]).includes(rest[0]));
   if (rest.length) return contextualPage ? `${url.pathname}${url.search}${url.hash}` : fallback;
   const detail =

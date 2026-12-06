@@ -43,6 +43,7 @@ Checks:
 
 ```bash
 npm test            # UI and API-client tests (Vitest)
+npm run test:e2e    # browser tests; run them with `make e2e` in the backend
 npm run typecheck   # TypeScript, including tests
 npm run lint        # ESLint
 npm run format      # Prettier (format:check in CI)

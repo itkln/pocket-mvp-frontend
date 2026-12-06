@@ -28,6 +28,7 @@ import {
   VenueSwitcher,
 } from "../features/pocket/navigation";
 import { OwnerWorkspaceProvider, useOwnerWorkspace } from "../features/pocket/owner/context";
+import { VenueLiveWatch } from "../features/pocket/owner/live-watch";
 import { Modal, NewVenueModal } from "../features/pocket/dialogs";
 import { Button } from "../features/pocket/ui";
 import { useI18n } from "../features/pocket/i18n";
@@ -243,6 +244,10 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
     if (target !== screen) navigate(target);
     setOrderRequest({ id, scope });
   };
+  const desk = role === "owner" ? "orders" : "service";
+  const openBills = () => {
+    if (screen !== desk) navigate(desk);
+  };
   const banner = shell.orderBanner;
 
   return (
@@ -256,6 +261,7 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
         venueCount: availableVenues.length,
         request,
         notify: shell.notify,
+        notifyError: shell.notifyError,
         navigate,
         openModal: setModal,
         updateVenue: updateVenueState,
@@ -273,6 +279,7 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
         onError={shell.notifyError}
         onArrivals={shell.notifyOrders}
       >
+        {venue && screen !== desk && <VenueLiveWatch onBillCalls={shell.notifyBillCalls} />}
         <div
           data-screen={role === "staff" && screen === "service" ? "orders" : screen}
           className={`app-shell vendor-shell ${shell.sidebarCollapsed ? "sidebar-collapsed" : ""}`}
@@ -302,6 +309,7 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
               cartCount={0}
               notifications={shell.notifications}
               onOpenOrder={openOrder}
+              onOpenBills={openBills}
               onMenu={() => shell.setMobileNav(true)}
               onCart={() => undefined}
               onNavigate={navigate}
@@ -336,20 +344,22 @@ export default function VendorApp({ children }: { children?: ReactNode }) {
             navigation={navigation}
             onNavigate={navigate}
           />
-          {banner?.orderID && (
+          {banner && (banner.orderID || banner.billID) && (
             <aside className="vendor-order-banner" key={banner.id}>
               <button
                 type="button"
                 className="vendor-order-banner-body"
                 onClick={() => {
                   shell.dismissOrderBanner(banner.id);
-                  openOrder(banner.orderID!);
+                  if (banner.orderID) openOrder(banner.orderID);
+                  else openBills();
                 }}
               >
                 <BellRing size={23} aria-hidden="true" />
                 <span role="status">
                   <strong>
-                    {t(banner.message)} № {banner.orderNumber}
+                    {t(banner.message, banner.messageParams)}
+                    {banner.orderNumber != null && ` № ${banner.orderNumber}`}
                   </strong>
                   {banner.source && <small>{t(banner.source)}</small>}
                 </span>

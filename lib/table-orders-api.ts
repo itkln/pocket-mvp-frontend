@@ -1,4 +1,5 @@
 import type { TipSelection } from "./gratuity";
+import type { LegalDetails } from "./legal-details";
 import { apiRequest } from "./api-client";
 export type TableContext = {
   venue_name?: string;
@@ -23,6 +24,8 @@ export type TableOrder = {
   currency: string;
   notes: string;
   created_at: string;
+  // The settled visit this order belongs to, once its receipt can be read.
+  receipt_bill_id?: string;
   items: {
     menu_item_id?: string;
     modifiers?: unknown[];
@@ -77,6 +80,28 @@ export const getTableBill = async (token: string, signal?: AbortSignal) =>
 // it with the bill. Repeated calls keep the first call time.
 export const callTableStaff = async (token: string, tip?: TipSelection) =>
   (await post<{ bill: TableBill }>("/public/table-bill/call-staff", { token, tip })).bill;
+// A settled visit as it was when paid; only a guest who ordered in it may read it.
+export type TableReceipt = {
+  number: string;
+  venue_name: string;
+  venue_address: string;
+  timezone: string;
+  seller: LegalDetails | null;
+  table_identifier: string;
+  currency: string;
+  opened_at: string;
+  paid_at: string;
+  method: string;
+  items: { name: string; quantity: number; unit_price_minor: number; total_minor: number }[];
+  subtotal_minor: number;
+  tip_minor: number;
+  tax_minor: number;
+  service_fee_minor: number;
+  total_minor: number;
+};
+export const getTableReceipt = async (billID: string, signal?: AbortSignal) =>
+  (await post<{ receipt: TableReceipt }>("/public/table-receipt", { bill_id: billID }, signal))
+    .receipt;
 export const issueTableQR = async (venueID: string, identifier: string, rotate = false) =>
   (
     await post<{ qr: TableQRCode }>(`/venues/${encodeURIComponent(venueID)}/table-qr`, {

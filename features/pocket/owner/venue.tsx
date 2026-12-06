@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Clock3,
+  FileText,
   ImagePlus,
   ShoppingBag,
   Store,
@@ -24,15 +25,18 @@ import {
   type OpeningDay,
   type OpeningHours,
 } from "../../../lib/opening-hours";
+import { invalidLegalFields, readLegalDetails } from "../../../lib/legal-details";
 import { useConfirm } from "../confirm-dialog";
 import { useI18n } from "../i18n";
 import { useLocalizedError } from "../error-message";
 import { Button, Field, PageHeader, PanelTitle } from "../ui";
+import { LegalSettings } from "./legal-settings";
 import { PublicPageSettings } from "./public-page";
 import { VenueLogo } from "../venue-logo";
 
 const venueTabs = [
   { id: "Основное", icon: Store },
+  { id: "Реквизиты", icon: FileText },
   { id: "Расписание", icon: Clock3 },
   { id: "Страница и QR", icon: Store },
   { id: "Заказы", icon: ShoppingBag },
@@ -42,15 +46,27 @@ const venueTabs = [
 type VenueScreenProps = {
   venue: OwnerVenue;
   notify: (message: string) => void;
+  notifyError?: (message: string) => void;
+  // Only the owner sees and changes the company details.
+  owner?: boolean;
   onUpdate?: (venue: OwnerVenue) => void;
   onDelete?: () => Promise<void> | void;
 };
 
-export function VenueScreen({ venue, notify, onUpdate, onDelete }: VenueScreenProps) {
+export function VenueScreen({
+  venue,
+  notify,
+  notifyError = notify,
+  owner = false,
+  onUpdate,
+  onDelete,
+}: VenueScreenProps) {
   const { t } = useI18n();
   const { confirm } = useConfirm();
   const errorMessage = useLocalizedError();
   const [tab, setTab] = useState("Основное");
+  const [legalChecked, setLegalChecked] = useState(false);
+  const tabs = venueTabs.filter((item) => owner || item.id !== "Реквизиты");
   const [draft, setDraft] = useState<VenueInput>({
     name: venue.name,
     description: venue.description,
@@ -142,6 +158,15 @@ export function VenueScreen({ venue, notify, onUpdate, onDelete }: VenueScreenPr
       setTab("Расписание");
       return;
     }
+    if (
+      owner &&
+      invalidLegalFields(readLegalDetails(draft.settings?.legal), draft.country_code).length
+    ) {
+      notifyError("Проверьте реквизиты");
+      setLegalChecked(true);
+      setTab("Реквизиты");
+      return;
+    }
     setSaving(true);
     try {
       const updated = await updateOwnerVenue(venue.id, draft);
@@ -199,7 +224,7 @@ export function VenueScreen({ venue, notify, onUpdate, onDelete }: VenueScreenPr
       <label className="venue-section-select">
         <span>{t("Раздел")}</span>
         <select value={tab} onChange={(event) => setTab(event.target.value)}>
-          {venueTabs.map((item) => (
+          {tabs.map((item) => (
             <option value={item.id} key={item.id}>
               {t(item.id)}
             </option>
@@ -209,7 +234,7 @@ export function VenueScreen({ venue, notify, onUpdate, onDelete }: VenueScreenPr
       </label>
       <div className="settings-layout">
         <aside className="settings-nav">
-          {venueTabs.map(({ id, icon: Icon }) => (
+          {tabs.map(({ id, icon: Icon }) => (
             <button className={tab === id ? "active" : ""} key={id} onClick={() => setTab(id)}>
               <Icon size={18} strokeWidth={1.8} />
               <span>{t(id)}</span>
@@ -377,6 +402,8 @@ export function VenueScreen({ venue, notify, onUpdate, onDelete }: VenueScreenPr
                 </section>
               )}
             </>
+          ) : tab === "Реквизиты" ? (
+            <LegalSettings draft={draft} setDraft={setDraft} checked={legalChecked} />
           ) : tab === "Расписание" ? (
             <ScheduleSettings draft={draft} setDraft={setDraft} />
           ) : tab === "Заказы" ? (

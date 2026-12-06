@@ -17,6 +17,7 @@ export type VendorShell = {
   venueCount: number;
   request?: { id: string; scope: string };
   notify: (message: string) => void;
+  notifyError: (message: string) => void;
   navigate: (screen: string) => void;
   openModal: (modal: VendorModal) => void;
   updateVenue: (venue: Venue) => void;

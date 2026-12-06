@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brandFont } from "../../../shared/brand-font";
 import { Providers } from "../../../shared/providers";
 import "../../../shared/styles/tokens.css";
 import "../../../shared/styles/base.css";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru">
+    <html lang="ru" className={`dish-root ${brandFont.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>

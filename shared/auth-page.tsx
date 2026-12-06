@@ -49,7 +49,8 @@ export default function AuthPage({
   );
   const [submitting, setSubmitting] = useState(false);
   const isDish = product === "dish";
-  // Dish keeps the main button quiet until every required field is filled in.
+  // Dish and Vendor share one card layout: the main button stays quiet until every required
+  // field is filled in, and sign-up shows how strong the password is.
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState("");
   const strength = passwordStrength(password);
@@ -84,9 +85,7 @@ export default function AuthPage({
   };
 
   return (
-    <Container
-      className={`auth-screen ${product === "vendor" ? "vendor-auth" : ""} ${isDish ? "dish-auth" : ""}`}
-    >
+    <Container className="auth-screen dish-auth">
       <section className="auth-screen-content">
         <Link
           className="auth-brand"
@@ -188,7 +187,7 @@ export default function AuthPage({
               </button>
             </span>
           </label>
-          {isDish && !isLogin && (
+          {!isLogin && (
             <div className={`auth-password-strength level-${strength}`} aria-hidden="true">
               <span />
               <span />
@@ -245,7 +244,7 @@ export default function AuthPage({
             </p>
           )}
           <button
-            className={`auth-submit ${isDish && !ready ? "not-ready" : ""}`}
+            className={`auth-submit ${ready ? "" : "not-ready"}`}
             type="submit"
             disabled={submitting}
           >

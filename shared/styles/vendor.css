@@ -5817,3 +5817,19 @@
     flex-wrap: wrap;
   }
 }
+/* Long button labels must not push the smallest phones sideways. */
+.account-profile-hero p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .vendor-block > header,
+  .vendor-menu-group > header {
+    flex-wrap: wrap;
+  }
+  .cover-upload .cover-actions {
+    flex-wrap: wrap;
+  }
+  .venue-logo-upload-actions .button {
+    white-space: normal;
+  }
+}

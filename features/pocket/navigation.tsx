@@ -338,6 +338,9 @@ export type AppNotification = {
   bannerPending?: boolean;
   orderNumber?: number;
   orderID?: string;
+  // A table asking for the bill; the message names the table through messageParams.
+  billID?: string;
+  messageParams?: Record<string, string>;
   source?: string;
   message: string;
   createdAt: number;
@@ -352,6 +355,7 @@ export function Topbar({
   cartCount,
   notifications,
   onOpenOrder,
+  onOpenBills,
   onMenu,
   onCart,
   onNavigate,
@@ -367,6 +371,7 @@ export function Topbar({
   cartCount: number;
   notifications: AppNotification[];
   onOpenOrder?: (id: string) => void;
+  onOpenBills?: () => void;
   onMenu: () => void;
   onCart: () => void;
   onNavigate: (id: string) => void;
@@ -539,7 +544,7 @@ export function Topbar({
                     const details = (
                       <>
                         <strong>
-                          {t(item.message)}
+                          {t(item.message, item.messageParams)}
                           {item.orderNumber != null && ` № ${item.orderNumber}`}
                         </strong>
                         <small>
@@ -554,13 +559,14 @@ export function Topbar({
                     return (
                       <article key={item.id} className={item.read ? "" : "unread"}>
                         <span />
-                        {orderID && onOpenOrder ? (
+                        {(orderID && onOpenOrder) || (item.billID && onOpenBills) ? (
                           <button
                             type="button"
                             className="notification-order-row"
                             onClick={() => {
                               setActivePanel(null);
-                              onOpenOrder(orderID);
+                              if (orderID) onOpenOrder?.(orderID);
+                              else onOpenBills?.();
                             }}
                           >
                             {details}

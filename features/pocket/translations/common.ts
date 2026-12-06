@@ -127,6 +127,7 @@ export const commonTranslations: TranslationRow[] = [
   ["Открыть меню", "Open menu", "Відкрити меню", "Otvoriť menu"],
   ["Поиск по меню", "Search menu", "Пошук у меню", "Hľadať v menu"],
   ["Итого", "Total", "Разом", "Spolu"],
+  ["Способ оплаты", "Payment method", "Спосіб оплати", "Spôsob platby"],
   ["Создать аккаунт", "Create account", "Створити акаунт", "Vytvoriť účet"],
   ["Уже есть аккаунт?", "Already have an account?", "Уже маєте акаунт?", "Už máte účet?"],
   ["Войти", "Sign in", "Увійти", "Prihlásiť sa"],

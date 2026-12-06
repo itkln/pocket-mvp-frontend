@@ -2,17 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  CircleCheck,
   Clock3,
   HandCoins,
   History,
+  Info,
   Menu,
   ReceiptText,
   RefreshCw,
+  Star,
   Utensils,
   WifiOff,
   X,
@@ -36,9 +37,15 @@ import type { Locale } from "../locales";
 import { LocaleFlag } from "./locale-flag";
 import { VenueLogo } from "../venue-logo";
 import { TablePaymentMethods } from "./table-payment-methods";
+import { BillPaid, type ClosedBill } from "./table/bill-paid";
 import { BillTip } from "./table/bill-tip";
+import { TableInfoPanel } from "./table/table-info-panel";
+import { useTableOrderHistory } from "./table/use-table-order-history";
+import { useVenueReviews } from "./venue/use-public-venue";
+import { VenueReviewsDialog } from "./venue/venue-reviews-dialog";
 import { tipAmount, tipSelection, type TipDraft, type TipSelection } from "../../../lib/gratuity";
 
+const noop = () => {};
 const qrError = (error: unknown) =>
   error instanceof APIError && error.code === "qr_invalid"
     ? "QR-код недействителен. Попросите сотрудника заведения показать новый код."
@@ -48,12 +55,14 @@ export function TableEntry({
   token,
   basePath,
   billPage = false,
+  signedIn = false,
   onSettings,
   onHistory,
 }: {
   token: string;
   basePath: string;
   billPage?: boolean;
+  signedIn?: boolean;
   onSettings: (page: "menu" | "language") => void;
   onHistory: () => void;
 }) {
@@ -61,6 +70,12 @@ export function TableEntry({
   const [context, setContext] = useState<{ table: TableContext; venue: PublicVenue }>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  // The guest's orders at this venue, counted on the History tile.
+  const history = useTableOrderHistory(
+    signedIn && !billPage ? context?.table.venue_id : undefined,
+    false,
+    noop,
+  );
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
@@ -160,29 +175,44 @@ export function TableEntry({
             <Utensils size={17} aria-hidden="true" />
             {t("Стол {number}", { number: table.table_identifier })}
           </span>
+          {/* Phones show the table with the address under the name. */}
+          <span className="dish-table-place">
+            <Utensils size={15} aria-hidden="true" />
+            {[t("Стол {number}", { number: table.table_identifier }), venue.address]
+              .filter(Boolean)
+              .join(" · ")}
+            {/* Computers add the city. */}
+            {venue.city && <span className="dish-table-place-city">&nbsp;· {venue.city}</span>}
+          </span>
         </div>
       </div>
       <div className="dish-table-actions">
-        <Link className="dish-table-action primary" href={`${basePath}/bill`}>
-          <ReceiptText size={24} aria-hidden="true" />
-          <strong>{t("Оплатить счёт")}</strong>
-          <ArrowRight size={21} aria-hidden="true" />
-        </Link>
-        <Link className="dish-table-action secondary" href={`${basePath}/menu`}>
-          <Utensils size={24} aria-hidden="true" />
-          <strong>{t("Заказать за стол")}</strong>
-          <ArrowRight size={21} aria-hidden="true" />
-        </Link>
-        <button
-          className="dish-table-action secondary"
-          type="button"
-          aria-haspopup="dialog"
-          onClick={onHistory}
-        >
-          <History size={24} aria-hidden="true" />
-          <strong>{t("История заказов")}</strong>
-          <ArrowRight size={21} aria-hidden="true" />
-        </button>
+        <TableBillSummary token={token} idle={billPage} payHref={`${basePath}/bill`} />
+        <div className="dish-table-tiles">
+          <Link className="dish-table-action secondary" href={`${basePath}/menu`}>
+            <span className="dish-table-action-icon tone-order">
+              <Utensils size={22} aria-hidden="true" />
+            </span>
+            <strong>{t("Заказать за стол")}</strong>
+            <ArrowRight size={22} aria-hidden="true" />
+          </Link>
+          <button
+            className="dish-table-action secondary"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => onHistory()}
+          >
+            <span className="dish-table-action-icon tone-history">
+              <History size={22} aria-hidden="true" />
+            </span>
+            <strong>{t("История заказов")}</strong>
+            {signedIn && history.orders.length > 0 && (
+              <small>{orderCount(t, history.orders.length, locale, Boolean(history.cursor))}</small>
+            )}
+            <ArrowRight size={22} aria-hidden="true" />
+          </button>
+        </div>
+        <TableVenueBlock venue={venue} />
         <div className="dish-table-brand">
           <Image src="/logo.svg" width={22} height={22} alt="" />
           <span>Pocket Dish</span>
@@ -208,11 +238,224 @@ export function TableEntry({
   );
 }
 
+// The Reviews tile (rating and count, opens the reviews) and the Information tile (hours,
+// address, contacts).
+function TableVenueBlock({ venue }: { venue: PublicVenue }) {
+  const { locale, t } = useI18n();
+  const infoRef = useRef<HTMLButtonElement>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const closeInfo = useCallback(() => setInfoOpen(false), []);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
+  const closeReviews = useCallback(() => setReviewsOpen(false), []);
+  const { reviewsState, resetReviews, retryReviews } = useVenueReviews(venue.id, reviewsOpen);
+  // The dialogs sit outside the tiles so the tile styles do not reach their buttons.
+  return (
+    <>
+      <section className="dish-table-venue" aria-label={venue.name}>
+        <button
+          type="button"
+          onClick={() => {
+            resetReviews();
+            setReviewsOpen(true);
+          }}
+        >
+          <strong>{t("Отзывы")}</strong>
+          <small>
+            {venue.review_count > 0 ? (
+              <>
+                ★ {venue.rating.toFixed(1)} ·{" "}
+                <span className="dish-table-narrow">{venue.review_count}</span>
+                <span className="dish-table-wide">
+                  {reviewCount(t, venue.review_count, locale)}
+                </span>
+              </>
+            ) : (
+              t("Пока нет отзывов")
+            )}
+          </small>
+          <span className="dish-table-3d tone-star" aria-hidden="true">
+            <Star fill="currentColor" />
+          </span>
+        </button>
+        <div>
+          <button
+            ref={infoRef}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={infoOpen}
+            onClick={() => setInfoOpen((value) => !value)}
+          >
+            <strong>{t("Информация")}</strong>
+            <span className="dish-table-3d tone-info" aria-hidden="true">
+              <Info />
+            </span>
+          </button>
+        </div>
+      </section>
+      {infoOpen && <TableInfoPanel venue={venue} triggerRef={infoRef} onClose={closeInfo} />}
+      {reviewsOpen && (
+        <VenueReviewsDialog
+          venue={venue}
+          reviews={reviewsState}
+          onRetry={retryReviews}
+          onClose={closeReviews}
+        />
+      )}
+    </>
+  );
+}
+
+// The table's running total on the welcome screen: the same server bill as the bill page (a
+// read that opens nothing), refreshed every 15 seconds and when the guest comes back to the tab.
+// `idle` while the bill page is open over the home: it is hidden there and fetches nothing.
+// On phones the summary carries the Pay button; computers show Pay as its own tile.
+function TableBillSummary({
+  token,
+  idle,
+  payHref,
+}: {
+  token: string;
+  idle: boolean;
+  payHref: string;
+}) {
+  const { locale, t } = useI18n();
+  const [bill, setBill] = useState<TableBill | null>();
+  const [updatedAt, setUpdatedAt] = useState<Date>();
+  useEffect(() => {
+    if (idle) return;
+    const controller = new AbortController();
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      getTableBill(token, controller.signal)
+        .then((result) => {
+          if (controller.signal.aborted) return;
+          setBill(result);
+          setUpdatedAt(new Date());
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [token, idle]);
+  const count = bill?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+  const clock = (value: Date) =>
+    new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(value);
+  return (
+    <section
+      className="dish-table-summary"
+      aria-label={t("Общий счёт")}
+      aria-live="polite"
+      aria-hidden={idle || undefined}
+    >
+      <div>
+        <span>{t("Общий счёт")}</span>
+        {/* Phones: «Общий счёт · 3 блюда» over the amount. */}
+        <span className="dish-table-summary-label">
+          {[t("Общий счёт"), count > 0 ? dishCount(t, count, locale) : ""]
+            .filter(Boolean)
+            .join(" · ")}
+          {/* Computers add when it was refreshed. */}
+          {updatedAt && (
+            <span className="dish-table-wide">
+              {" · "}
+              {t("обновлено в {time}", { time: clock(updatedAt) })}
+            </span>
+          )}
+        </span>
+        <b className={bill === undefined || count ? "" : "empty"}>
+          {bill === undefined
+            ? "—"
+            : bill && count
+              ? new Intl.NumberFormat(locale, {
+                  style: "currency",
+                  currency: bill.currency,
+                }).format(bill.total_minor / 100)
+              : t("Пока нет заказов")}
+        </b>
+      </div>
+      {updatedAt && (
+        <small>
+          {count > 0 && <span>{dishCount(t, count, locale)}</span>}
+          {/* Phones show the time alone next to Pay; computers say «обновлено в». */}
+          <span className="dish-table-summary-updated">
+            {t("обновлено в {time}", { time: clock(updatedAt) })}
+          </span>
+          <span className="dish-table-summary-time">{clock(updatedAt)}</span>
+        </small>
+      )}
+      <Link className="dish-table-summary-pay" href={payHref}>
+        {/* «Оплатить» on phones, «Оплатить счёт» on computers. */}
+        <span className="dish-table-narrow">{t("Оплатить")}</span>
+        <span className="dish-table-wide">{t("Оплатить счёт")}</span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+      <span className="dish-table-3d tone-bill" aria-hidden="true">
+        <ReceiptText />
+      </span>
+    </section>
+  );
+}
+
 // "3 блюда" with the plural form of the interface language.
 const dishCount = (t: ReturnType<typeof useI18n>["t"], count: number, locale: Locale) => {
   const form = new Intl.PluralRules(locale === "ua" ? "uk" : locale).select(count);
   const key = form === "one" ? "{count} блюдо" : form === "few" ? "{count} блюда" : "{count} блюд";
   return t(key, { count });
+};
+
+// "4 отзыва" with the plural form of the interface language.
+const reviewCount = (t: ReturnType<typeof useI18n>["t"], count: number, locale: Locale) => {
+  const form = new Intl.PluralRules(locale === "ua" ? "uk" : locale).select(count);
+  const key =
+    form === "one" ? "{count} отзыв" : form === "few" ? "{count} отзыва" : "{count} отзывов";
+  return t(key, { count });
+};
+
+// "3 заказа" with the plural form of the interface language; "30+ заказов" when more pages exist.
+const orderCount = (
+  t: ReturnType<typeof useI18n>["t"],
+  count: number,
+  locale: Locale,
+  more: boolean,
+) => {
+  const form = new Intl.PluralRules(locale === "ua" ? "uk" : locale).select(count);
+  const key = more
+    ? "{count} заказов"
+    : form === "one"
+      ? "{count} заказ"
+      : form === "few"
+        ? "{count} заказа"
+        : "{count} заказов";
+  return t(key, { count: more ? `${count}+` : count });
+};
+
+// The same dish at the same price, ordered several times, is one line. A line whose total is not
+// price × quantity stays on its own.
+const billLines = (items: TableBill["items"]) => {
+  const lines: TableBill["items"] = [];
+  const merged = new Map<string, TableBill["items"][number]>();
+  for (const item of items) {
+    const key = JSON.stringify([item.menu_item_id ?? "", item.name, item.unit_price_minor]);
+    const plain = item.total_minor === item.unit_price_minor * item.quantity;
+    const line = plain ? merged.get(key) : undefined;
+    if (line) {
+      line.quantity += item.quantity;
+      line.total_minor += item.total_minor;
+      continue;
+    }
+    const copy = { ...item };
+    if (plain) merged.set(key, copy);
+    lines.push(copy);
+  }
+  return lines;
 };
 
 // An empty custom field means no tip; an unreadable amount is undefined (the pay button is off).
@@ -256,7 +499,7 @@ function CurrentTableBill({
   );
   const [bill, setBill] = useState<TableBill | null>();
   // The visit closed while the guest watched; `called` if they had called the staff to settle.
-  const [closed, setClosed] = useState<{ currency: string; called: boolean } | null>(null);
+  const [closed, setClosed] = useState<ClosedBill | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<Date>();
@@ -281,6 +524,7 @@ function CurrentTableBill({
         const previous = billRef.current;
         if (previous?.items.length && (!result || result.id !== previous.id))
           setClosed({
+            id: previous.id,
             currency: previous.currency,
             called: Boolean(previous.payment_requested_at),
           });
@@ -414,38 +658,21 @@ function CurrentTableBill({
       <>
         {header}
         {offline}
-        <section className="dish-table-empty">
-          <span className="dish-table-empty-icon">
-            {closed ? (
-              <CircleCheck size={28} aria-hidden="true" />
-            ) : (
+        {closed ? (
+          <BillPaid bill={closed} menuPath={`${basePath}/menu`} money={formatMoney} />
+        ) : (
+          <section className="dish-table-empty">
+            <span className="dish-table-empty-icon">
               <ReceiptText size={28} aria-hidden="true" />
-            )}
-          </span>
-          <h2>
-            {t(
-              closed?.called ? "Оплата подтверждена" : closed ? "Счёт закрыт" : "Пока нет заказов",
-            )}
-          </h2>
-          {closed && (
-            <p className="dish-table-zero">
-              {t("Текущий счёт: {amount}", { amount: formatMoney(0, closed.currency) })}
-            </p>
-          )}
-          <p>
-            {t(
-              closed?.called
-                ? "Спасибо! Сотрудник подтвердил оплату. Новый заказ откроет новый счёт."
-                : closed
-                  ? "Спасибо! Новый заказ откроет новый счёт."
-                  : "Выберите блюда в меню — они появятся в общем счёте.",
-            )}
-          </p>
-          <Link className="dish-table-empty-action" href={`${basePath}/menu`}>
-            {t("Открыть меню")}
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-        </section>
+            </span>
+            <h2>{t("Пока нет заказов")}</h2>
+            <p>{t("Выберите блюда в меню — они появятся в общем счёте.")}</p>
+            <Link className="dish-table-empty-action" href={`${basePath}/menu`}>
+              {t("Открыть меню")}
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </section>
+        )}
       </>
     );
   const money = (amount: number) => formatMoney(amount, bill.currency);
@@ -489,7 +716,7 @@ function CurrentTableBill({
             </span>
           </div>
           <ul className="dish-table-bill-items">
-            {bill.items.map((item, index) => {
+            {billLines(bill.items).map((item, index) => {
               const image = item.menu_item_id ? images.get(item.menu_item_id) : undefined;
               return (
                 <li key={`${item.order_id}-${index}`}>

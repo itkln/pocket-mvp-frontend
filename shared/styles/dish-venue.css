@@ -1058,7 +1058,7 @@
   }
 
   .pocket-dish .dish-table-home {
-    min-height: min(900px, calc(100dvh - 72px));
+    min-height: calc(100dvh - 72px);
   }
 
   .pocket-dish .dish-table-hero > .dish-table-toolbar,
@@ -4132,6 +4132,20 @@
   font-size: 17px;
   font-weight: 700;
 }
+/* On a computer the back button stands in the margin, left of the first white card. */
+@media (min-width: 761px) {
+  .pocket-dish .dish-settings .dish-account-heading {
+    position: relative;
+  }
+  .pocket-dish .dish-settings .dish-account-heading h1 {
+    grid-column: 2;
+  }
+  .pocket-dish .dish-settings .dish-account-heading .dish-back-button {
+    position: absolute;
+    top: 100%;
+    right: calc(100% + 16px);
+  }
+}
 .pocket-dish .dish-settings-detail .account-page {
   gap: 8px;
 }
@@ -4329,6 +4343,19 @@
 }
 .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-footer {
   padding: 16px 20px 20px;
+}
+/* A menu without ordering has no footer with Add, so the card keeps its own bottom space. */
+.pocket-dish
+  .venue-preorder-product-dialog:not(:has(.venue-preorder-product-footer))
+  .venue-preorder-product-main {
+  padding-bottom: 24px;
+}
+@media (max-width: 760px) {
+  .pocket-dish
+    .venue-preorder-product-dialog:not(:has(.venue-preorder-product-footer))
+    .venue-preorder-product-main {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
 }
 .pocket-dish .venue-preorder-product-dialog .venue-preorder-product-action {
   gap: 8px;
@@ -4918,12 +4945,12 @@
   margin-bottom: 24px;
   padding: 22px 20px;
   border-radius: 24px;
-  background: linear-gradient(165deg, #1597d6 0%, #087fbb 60%, #066a9e 100%);
+  background: var(--dish-cta);
   box-shadow: 0 10px 28px rgba(32, 40, 49, 0.14);
   color: #fff;
 }
 .pocket-dish .venue-order-hero.cancelled {
-  background: linear-gradient(165deg, #8a96a3 0%, #596775 100%);
+  background: #596775;
 }
 .pocket-dish .venue-order-hero strong {
   font-size: 24px;
@@ -5343,11 +5370,6 @@
   font-size: 15px;
   line-height: 1.5;
   text-wrap: pretty;
-}
-.pocket-dish .dish-table-bill .dish-table-empty > p.dish-table-zero {
-  margin-bottom: 6px;
-  color: var(--dish-text);
-  font-weight: 600;
 }
 .pocket-dish .dish-table-empty-action {
   display: inline-flex;
@@ -5836,4 +5858,1289 @@
 .pocket-dish .venue-table-order-panel .venue-table-sent-actions .button.secondary {
   background: var(--dish-card);
   color: var(--dish-text, #1f2328);
+}
+
+/* The closed bill fills the panel, with its button at the bottom. */
+.pocket-dish .dish-table-bill:has(.dish-bill-paid) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+@media (max-width: 760px) {
+  .pocket-dish .dish-table-bill:has(.dish-bill-paid) .dish-table-bill-back {
+    display: none;
+  }
+  .pocket-dish .dish-table-bill:has(.dish-bill-paid) .dish-table-bill-close {
+    display: block;
+  }
+}
+/* Receipt of a settled visit, opened from an order in the history. */
+.pocket-dish .venue-visit-receipt-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #e3f1f9;
+  color: var(--dish-cta);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Sent order in the desktop sidebar: nothing follows the last button, so it needs the panel's inset. */
+@media (min-width: 761px) {
+  .pocket-dish
+    .venue-table-mode
+    .venue-detail-page
+    > .venue-table-order-panel.receipt-view
+    > .venue-table-cart-body {
+    padding-bottom: 24px;
+  }
+}
+
+/* Personal details: the avatar in a white ring; on a computer the form is its own round card. */
+.pocket-dish .dish-settings-detail[data-section="profile"] .account-profile-hero {
+  gap: 14px;
+  padding: 28px 24px;
+  border-radius: 26px;
+}
+.pocket-dish .dish-settings-detail[data-section="profile"] .account-profile-avatar {
+  align-self: center;
+  width: 104px;
+  height: 104px;
+  background: linear-gradient(160deg, #e6f2fc, #c4e0f6);
+  color: #2f78b7;
+  font-size: 32px;
+  box-shadow:
+    0 0 0 5px #fff,
+    0 8px 22px rgba(47, 120, 183, 0.18);
+}
+.pocket-dish .dish-settings-detail[data-section="profile"] .account-profile-hero h2 {
+  margin: 0;
+  line-height: 1.25;
+}
+.pocket-dish .dish-settings-detail[data-section="profile"] .account-profile-hero p {
+  margin: 2px 0 0;
+}
+@media (min-width: 761px) {
+  .pocket-dish .dish-settings-detail[data-section="profile"] .account-section-panel {
+    flex: none;
+    padding-bottom: 28px;
+    border-radius: 26px;
+  }
+  .pocket-dish .dish-settings:has(.dish-settings-detail[data-section="profile"]) {
+    padding-bottom: 40px;
+  }
+}
+
+/* QR table welcome (design «Стол по QR · итог»): the running total, Pay as the main tile, Order
+   and History as tiles with round tone icons. Phone: photo on top and a sheet with the total, a
+   wide Pay row and two tiles. Computer: a round photo card and four tiles in one row. */
+.pocket-dish .dish-table-home .dish-table-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #f7f8fa;
+  color: #202831;
+}
+.pocket-dish .dish-table-home .dish-table-summary > div > span {
+  display: block;
+  color: #737d87;
+  font-size: 14px;
+}
+.pocket-dish .dish-table-home .dish-table-summary b {
+  display: block;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.pocket-dish .dish-table-home .dish-table-summary b.empty {
+  margin-top: 4px;
+  font-size: 20px;
+}
+.pocket-dish .dish-table-home .dish-table-summary small {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #737d87;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: right;
+}
+.pocket-dish .dish-table-home .dish-table-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pocket-dish .dish-table-home .dish-table-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pocket-dish .dish-table-home .dish-table-actions .dish-table-action {
+  grid-template-columns: 44px minmax(0, 1fr) 22px;
+  gap: 14px;
+  min-height: 84px;
+  padding: 16px;
+  border-radius: 22px;
+}
+.pocket-dish .dish-table-home .dish-table-actions .dish-table-action strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+.pocket-dish .dish-table-home .dish-table-actions .dish-table-action > svg:last-child {
+  width: 22px;
+  height: 22px;
+}
+.pocket-dish .dish-table-home .dish-table-action-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--dish-cta);
+}
+.pocket-dish .dish-table-home .dish-table-action.primary .dish-table-action-icon {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.pocket-dish .dish-table-home .dish-table-action-icon.tone-order {
+  border-radius: 50%;
+  background: linear-gradient(160deg, #f5b76e, #df9844);
+  color: #fff;
+}
+.pocket-dish .dish-table-home .dish-table-action-icon.tone-history {
+  border-radius: 50%;
+  background: linear-gradient(160deg, #9997e0, #7573c7);
+  color: #fff;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 128px;
+  background: #f7f8fa;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:hover {
+  background: #e0f3ff;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action > svg:last-child {
+  display: none;
+}
+.pocket-dish .dish-table-home .dish-table-brand {
+  margin-top: auto;
+}
+@media (max-width: 760px) {
+  .pocket-dish .dish-table-home .dish-table-hero {
+    flex: none;
+    min-height: 356px;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity {
+    padding: 96px 20px 54px;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity .venue-logo {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 10px;
+    border-width: 2px;
+    border-radius: 14px;
+    font-size: 17px;
+  }
+  .pocket-dish .dish-table-home .dish-table-eyebrow {
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity h1 {
+    margin-bottom: 12px;
+    font-size: 28px;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions {
+    flex: 1;
+    margin-top: -28px;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 761px) {
+  .pocket-dish .dish-table-home {
+    width: min(1120px, calc(100% - 48px));
+    min-height: 0;
+    padding: 28px 0 40px;
+    background: transparent;
+  }
+  .pocket-dish.dish-table-entry-active .dish-main {
+    background: #fff;
+  }
+  .pocket-dish .dish-table-home .dish-table-hero {
+    flex: none;
+    height: 340px;
+    min-height: 0;
+    border-radius: 28px;
+    overflow: hidden;
+    background: #17212b;
+  }
+  .pocket-dish .dish-table-home .dish-table-shade {
+    background: linear-gradient(
+      90deg,
+      rgba(16, 24, 32, 0.85) 0%,
+      rgba(16, 24, 32, 0.35) 55%,
+      rgba(16, 24, 32, 0) 100%
+    );
+  }
+  .pocket-dish .dish-table-home .dish-table-identity {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 20px;
+    align-items: end;
+    padding: 0 40px 36px;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity .venue-logo {
+    grid-row: 1 / 4;
+    align-self: end;
+    width: 84px;
+    height: 84px;
+    margin: 0;
+    border: 0;
+    border-radius: 22px;
+    font-size: 26px;
+    box-shadow: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-eyebrow {
+    margin: 0 0 6px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity h1 {
+    margin: 0 0 12px;
+    font-size: 44px;
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .pocket-dish .dish-table-home .dish-table-number {
+    justify-self: start;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 24px 0 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles {
+    display: contents;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    min-height: 190px;
+    padding: 22px;
+    border: 1px solid #e9edf0;
+    border-radius: 24px;
+    background: #fff;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    flex: 1;
+    gap: 6px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary > div > span {
+    order: 1;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary b {
+    font-size: 34px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary small {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary small span + span::before {
+    content: " · ";
+    white-space: pre;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions .dish-table-action,
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22px;
+    grid-template-rows: 1fr auto;
+    align-items: end;
+    gap: 24px 12px;
+    min-height: 190px;
+    padding: 22px;
+    border-radius: 24px;
+  }
+  .pocket-dish .dish-table-home .dish-table-action-icon {
+    grid-column: 1 / -1;
+    align-self: start;
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions .dish-table-action strong {
+    font-size: 18px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action > svg:last-child {
+    display: block;
+    color: #a2aab2;
+  }
+  .pocket-dish .dish-table-home .dish-table-brand {
+    display: none;
+  }
+}
+
+/* The Pocket Dish wordmark in the landing logo font (Unbounded, loaded by the Dish layout). */
+.dish-root
+  :is(
+    .dish-catalog-brand strong,
+    .dish-brand strong,
+    .dish-menu-brand,
+    .dish-table-brand span,
+    .auth-brand strong
+  ) {
+  font-family: var(--font-brand), Arial, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+/* Phone table home: Pay inside the total card. Scrolling: the photo stays put and the white sheet
+   slides up over it (covering its buttons). The computer keeps the four tiles. */
+.pocket-dish .dish-table-summary-pay {
+  display: none;
+}
+@media (max-width: 760px) {
+  /* The photo stays while the sheet scrolls over it. */
+  .pocket-dish .dish-table-home .dish-table-hero {
+    position: sticky;
+    top: 0;
+    z-index: 0;
+    min-height: 300px;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions {
+    position: relative;
+    z-index: 1;
+    min-height: calc(100svh - 272px);
+    margin-top: -28px;
+    padding-top: 18px;
+    box-shadow: 0 -8px 24px rgba(16, 24, 32, 0.08);
+  }
+  .pocket-dish .dish-table-home .dish-table-identity {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: end;
+    padding: 96px 20px 48px;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity .venue-logo {
+    grid-row: 1 / 4;
+    align-self: end;
+    width: 60px;
+    height: 60px;
+    margin: 0;
+    border: 0;
+    border-radius: 18px;
+    font-size: 18px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  }
+  .pocket-dish .dish-table-home .dish-table-eyebrow {
+    margin: 0 0 4px;
+    opacity: 0.85;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    line-height: 1.1;
+  }
+  .pocket-dish .dish-table-home .dish-table-number {
+    justify-self: start;
+    gap: 6px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font-size: 14px;
+    opacity: 0.9;
+  }
+  .pocket-dish .dish-table-home .dish-table-number svg {
+    width: 14px;
+    height: 14px;
+  }
+  .pocket-dish .dish-table-home .dish-table-hero .dish-table-tool {
+    width: 44px;
+    height: 44px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 16px 16px 16px 18px;
+    border-radius: 24px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary > div {
+    grid-column: 1;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary small {
+    grid-column: 1;
+    flex-direction: row;
+    align-items: center;
+    font-size: 13px;
+    text-align: left;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary small span + span::before {
+    content: " · ";
+    white-space: pre;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary-pay {
+    display: inline-flex;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: var(--dish-cta);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary-pay:hover {
+    background: var(--dish-cta-hover);
+  }
+  .pocket-dish .dish-table-home .dish-table-summary-pay:focus-visible {
+    outline: 2px solid var(--dish-cta);
+    outline-offset: 2px;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions > .dish-table-action.primary {
+    display: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:last-child {
+    display: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 14px;
+    min-height: 0;
+    padding: 14px 16px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action strong {
+    font-size: 16px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action > svg:last-child {
+    display: block;
+    width: 20px;
+    height: 20px;
+    color: #a2aab2;
+  }
+}
+
+.pocket-dish .dish-table-summary-time {
+  display: none;
+}
+@media (max-width: 760px) {
+  .pocket-dish .dish-table-home .dish-table-summary small {
+    display: block;
+    white-space: nowrap;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-updated {
+    display: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-time {
+    display: inline;
+  }
+}
+
+/* Table home, designs «Стол, плитки с объёмными иконками» (phone and computer): the venue and
+   table over the photo, then tiles with tilted 3D icons — the bill with Pay, ordering, history,
+   reviews and information. */
+.pocket-dish .dish-table-home :is(.dish-table-eyebrow, .dish-table-number) {
+  display: none;
+}
+.pocket-dish .dish-table-home .dish-table-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  opacity: 0.9;
+}
+.pocket-dish .dish-table-home .dish-table-place-city {
+  margin-left: -6px;
+}
+.pocket-dish .dish-table-home .dish-table-shade {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 24, 32, 0.4) 0%,
+    rgba(16, 24, 32, 0) 28%,
+    rgba(16, 24, 32, 0) 45%,
+    rgba(16, 24, 32, 0.85) 100%
+  );
+}
+
+/* Tiles: a soft grey card with a colour glow behind its icon in the bottom right corner. */
+.pocket-dish
+  .dish-table-home
+  :is(.dish-table-summary, .dish-table-tiles .dish-table-action, .dish-table-venue button) {
+  --glow: #cfe9ff;
+  --glow-size: 44px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  overflow: hidden;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: 26px;
+  background:
+    radial-gradient(
+      circle at calc(100% - 20px) calc(100% - 12px),
+      var(--glow) 0 var(--glow-size),
+      transparent calc(var(--glow-size) + 4px)
+    ),
+    #f5f6f9;
+  box-shadow: none;
+  color: #202831;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.pocket-dish
+  .dish-table-home
+  :is(.dish-table-tiles .dish-table-action, .dish-table-venue button):hover {
+  background-color: #eef0f4;
+}
+.pocket-dish
+  .dish-table-home
+  :is(.dish-table-tiles .dish-table-action, .dish-table-venue button)
+  strong {
+  position: relative;
+  z-index: 1;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.pocket-dish
+  .dish-table-home
+  :is(.dish-table-tiles .dish-table-action, .dish-table-venue button)
+  small {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-top: 6px;
+  color: #7a8592;
+  font-size: 15px;
+  font-weight: 400;
+}
+.pocket-dish
+  .dish-table-home
+  :is(.dish-table-tiles .dish-table-action, .dish-table-venue button):focus-visible {
+  outline: 2px solid var(--dish-cta);
+  outline-offset: 2px;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action > svg:last-child {
+  display: none;
+}
+
+/* The tilted 3D icon squares. */
+.pocket-dish .dish-table-home :is(.dish-table-3d, .dish-table-tiles .dish-table-action-icon) {
+  --size: 96px;
+  position: absolute;
+  right: -8px;
+  bottom: -14px;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  margin: 0;
+  border: 2px solid var(--edge);
+  border-radius: 26px;
+  background: var(--face);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.18),
+    0 14px 26px rgba(23, 33, 43, 0.18);
+  color: #fff;
+  transform: rotate(-8deg);
+}
+.pocket-dish .dish-table-home :is(.dish-table-3d, .dish-table-tiles .dish-table-action-icon) svg {
+  width: 42px;
+  height: 42px;
+  stroke-width: 2.4;
+}
+.pocket-dish .dish-table-home .dish-table-3d.tone-bill {
+  --face: linear-gradient(145deg, #7cc0f2, #2f78c9);
+  --edge: #a9d6f7;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action-icon.tone-order {
+  --face: linear-gradient(145deg, #ffc27a, #ec8a2c);
+  --edge: #ffd9a8;
+  border-radius: 26px;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action-icon.tone-history {
+  --face: linear-gradient(145deg, #b9a2ff, #7b5cf0);
+  --edge: #d3c5ff;
+  border-radius: 26px;
+}
+.pocket-dish .dish-table-home .dish-table-3d.tone-star {
+  --face: linear-gradient(145deg, #ffd95e, #f0a812);
+  --edge: #ffe9a3;
+}
+.pocket-dish .dish-table-home .dish-table-3d.tone-star svg {
+  stroke-width: 0;
+}
+.pocket-dish .dish-table-home .dish-table-3d.tone-info {
+  --face: linear-gradient(145deg, #6fd6d0, #22a29b);
+  --edge: #a6ebe7;
+}
+
+/* The bill: «Общий счёт · 3 блюда», the amount and Pay. */
+.pocket-dish .dish-table-home .dish-table-summary {
+  cursor: default;
+}
+.pocket-dish .dish-table-home .dish-table-summary > div {
+  display: grid;
+  flex: none;
+  gap: 0;
+}
+.pocket-dish .dish-table-home .dish-table-summary > div > span:first-child,
+.pocket-dish .dish-table-home .dish-table-summary small {
+  display: none;
+}
+.pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-label {
+  display: block;
+  order: 0;
+  color: #7a8592;
+  font-size: 15px;
+}
+.pocket-dish .dish-table-home .dish-table-summary b {
+  margin-top: 2px;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.pocket-dish .dish-table-home .dish-table-summary b.empty {
+  font-size: 22px;
+}
+.pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-pay {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  margin-top: 12px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--dish-cta);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-pay:hover {
+  background: var(--dish-cta-hover);
+}
+.pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-pay:focus-visible {
+  outline: 2px solid var(--dish-cta);
+  outline-offset: 2px;
+}
+.pocket-dish .dish-table-home .dish-table-venue > div {
+  display: grid;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:first-child {
+  --glow: #ffe1c2;
+}
+.pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:last-child {
+  --glow: #d8f5c8;
+}
+.pocket-dish .dish-table-home .dish-table-venue > button {
+  --glow: #ffd6e4;
+}
+
+@media (max-width: 760px) {
+  .pocket-dish .dish-table-home .dish-table-wide,
+  .pocket-dish .dish-table-home .dish-table-place-city {
+    display: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-hero {
+    min-height: 260px;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity {
+    grid-template-columns: 58px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    padding-bottom: 46px;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity .venue-logo {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 58px;
+    height: 58px;
+  }
+  .pocket-dish .dish-table-home .dish-table-place {
+    font-size: 14px;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions {
+    gap: 10px;
+    min-height: calc(100svh - 232px);
+    padding: 16px 16px 24px;
+  }
+  .pocket-dish .dish-table-home .dish-table-3d.tone-bill {
+    --size: 104px;
+    right: -6px;
+    bottom: -10px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action-icon.tone-history {
+    --size: 84px;
+    right: -10px;
+    bottom: -16px;
+  }
+  .pocket-dish .dish-table-home .dish-table-3d:is(.tone-star, .tone-info) {
+    --size: 74px;
+    right: -12px;
+    bottom: -18px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary {
+    min-height: 150px;
+    padding-right: 130px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action,
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:last-child {
+    display: flex;
+    min-height: 190px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:first-child strong {
+    max-width: 5.5em;
+  }
+  .pocket-dish .dish-table-home .dish-table-venue {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .pocket-dish .dish-table-home .dish-table-venue button {
+    min-height: 130px;
+  }
+}
+
+@media (min-width: 761px) {
+  .pocket-dish .dish-table-home .dish-table-narrow {
+    display: none;
+  }
+  .pocket-dish .dish-table-home .dish-table-hero {
+    height: 300px;
+  }
+  .pocket-dish .dish-table-home .dish-table-shade {
+    background: linear-gradient(
+      90deg,
+      rgba(16, 24, 32, 0.85) 0%,
+      rgba(16, 24, 32, 0.3) 55%,
+      rgba(16, 24, 32, 0) 100%
+    );
+  }
+  .pocket-dish .dish-table-home .dish-table-identity {
+    grid-template-rows: auto auto;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity .venue-logo {
+    grid-row: 1 / 3;
+    align-self: center;
+    border-radius: 24px;
+  }
+  .pocket-dish .dish-table-home .dish-table-identity h1 {
+    margin: 0 0 8px;
+    font-size: 42px;
+  }
+  .pocket-dish .dish-table-home .dish-table-place {
+    font-size: 16px;
+  }
+  .pocket-dish .dish-table-home .dish-table-actions {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .pocket-dish .dish-table-home .dish-table-venue {
+    display: contents;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary,
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:first-child {
+    grid-column: span 3;
+    min-height: 230px;
+    padding: 26px 28px;
+    --glow-size: 66px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary {
+    padding-right: 200px;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:last-child,
+  .pocket-dish .dish-table-home .dish-table-venue > button,
+  .pocket-dish .dish-table-home .dish-table-venue > div {
+    grid-column: span 2;
+  }
+  .pocket-dish .dish-table-home .dish-table-tiles .dish-table-action:last-child,
+  .pocket-dish .dish-table-home .dish-table-venue button {
+    min-height: 170px;
+    padding: 24px 26px;
+    --glow-size: 46px;
+  }
+  .pocket-dish
+    .dish-table-home
+    :is(.dish-table-tiles .dish-table-action, .dish-table-venue button)
+    strong {
+    font-size: 24px;
+  }
+  .pocket-dish
+    .dish-table-home
+    :is(.dish-table-tiles .dish-table-action, .dish-table-venue button)
+    small {
+    font-size: 16px;
+  }
+  .pocket-dish .dish-table-home :is(.tone-bill, .dish-table-tiles .tone-order) {
+    --size: 150px;
+    right: 4px;
+    bottom: -14px;
+  }
+  .pocket-dish .dish-table-home :is(.tone-bill, .dish-table-tiles .tone-order) svg {
+    width: 58px;
+    height: 58px;
+  }
+  .pocket-dish .dish-table-home :is(.dish-table-tiles .tone-history, .tone-star, .tone-info) {
+    --size: 104px;
+    right: -6px;
+    bottom: -16px;
+  }
+  .pocket-dish .dish-table-home :is(.dish-table-tiles .tone-history, .tone-star, .tone-info) svg {
+    width: 44px;
+    height: 44px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-label {
+    font-size: 16px;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary b {
+    margin-top: 6px;
+    font-size: 44px;
+    line-height: 1.1;
+  }
+  .pocket-dish .dish-table-home .dish-table-summary .dish-table-summary-pay {
+    height: 52px;
+    margin-top: auto;
+    padding: 0 24px;
+    font-size: 17px;
+  }
+}
+
+/* Phone table menu, design «Меню без блока заведения»: no venue block (it lives on the table
+   home), a white bar with grey round buttons, then the categories and the dishes. */
+@media (max-width: 760px) {
+  .pocket-dish .dish-real-venue-detail.venue-table-mode .venue-overview-block {
+    display: none;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-table-mode .venue-mobile-toolbar,
+  .pocket-dish .dish-real-venue-detail.venue-table-mode .venue-mobile-toolbar.compact {
+    background: #fff;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-table-mode .venue-mobile-toolbar button,
+  .pocket-dish
+    .dish-real-venue-detail.venue-table-mode
+    .venue-mobile-toolbar
+    .venue-toolbar-language {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: #f7f8fa;
+    color: #202831;
+    box-shadow: none;
+  }
+  .pocket-dish
+    .dish-real-venue-detail.venue-table-mode
+    .venue-mobile-toolbar.compact
+    :is(.venue-toolbar-language, .venue-toolbar-view) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-table-mode .venue-mobile-toolbar-actions {
+    gap: 8px;
+  }
+  .pocket-dish .dish-real-venue-detail.venue-table-mode .venue-mobile-toolbar-title {
+    display: none;
+  }
+}
+
+/* Table home information (design «Информация»): a side panel on computers, a bottom sheet on
+   phones, with the venue, the address card, the hours and the contacts. */
+.pocket-dish .table-info-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(23, 33, 43, 0.4);
+}
+.pocket-dish .table-info-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100% - 24px));
+  overflow: hidden;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: -12px 0 48px rgba(32, 40, 49, 0.16);
+  color: #202831;
+}
+.pocket-dish .table-info-handle {
+  display: none;
+}
+.pocket-dish .table-info-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 8px;
+}
+.pocket-dish .table-info-panel h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.pocket-dish .table-info-panel > header button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f5f6f9;
+  color: #202831;
+  cursor: pointer;
+}
+.pocket-dish .table-info-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 8px 24px 24px;
+  overscroll-behavior: contain;
+}
+.pocket-dish .table-info-venue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pocket-dish .table-info-venue .venue-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.pocket-dish .table-info-venue .venue-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pocket-dish .table-info-venue > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.pocket-dish .table-info-venue b {
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.pocket-dish .table-info-venue > div span {
+  color: #737d87;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.pocket-dish .table-info-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f1f2f4;
+  color: #596775;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pocket-dish .table-info-status::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.pocket-dish .table-info-status.open {
+  background: #d9f4e8;
+  color: #18795b;
+}
+.pocket-dish .table-info-card {
+  overflow: hidden;
+  flex: none;
+  border-radius: 22px;
+  background: #f5f6f9;
+}
+.pocket-dish .table-info-address > div {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.pocket-dish .table-info-address p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.pocket-dish .table-info-address p > svg,
+.pocket-dish .table-info-hours h3 svg {
+  flex: none;
+  color: var(--dish-cta);
+}
+.pocket-dish .table-info-address p span {
+  display: grid;
+}
+.pocket-dish .table-info-address b {
+  font-weight: 650;
+}
+.pocket-dish .table-info-address small {
+  color: #737d87;
+  font-size: 15px;
+}
+.pocket-dish .table-info-actions {
+  display: flex;
+  gap: 8px;
+}
+.pocket-dish .table-info-actions > * {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #202831;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pocket-dish .table-info-actions > .primary {
+  background: var(--dish-cta);
+  color: #fff;
+}
+.pocket-dish .table-info-hours {
+  padding: 14px 8px 8px;
+}
+.pocket-dish .table-info-hours h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 8px 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.pocket-dish .table-info-hours dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 15px;
+}
+.pocket-dish .table-info-hours dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 12px;
+  border-radius: 10px;
+  color: #596775;
+}
+.pocket-dish .table-info-hours :is(dt, dd) {
+  margin: 0;
+}
+.pocket-dish .table-info-hours dl > div.today {
+  background: #fff;
+  color: #202831;
+  font-weight: 700;
+}
+.pocket-dish .table-info-contacts a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  color: #202831;
+  text-decoration: none;
+}
+.pocket-dish .table-info-contacts a {
+  position: relative;
+}
+.pocket-dish .table-info-contacts a + a::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 66px;
+  height: 1px;
+  background: #e9edf0;
+  content: "";
+}
+.pocket-dish .table-info-contacts a:hover {
+  background: #eef0f4;
+}
+.pocket-dish .table-info-contacts a > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.pocket-dish .table-info-contacts small {
+  color: #737d87;
+  font-size: 13px;
+}
+.pocket-dish .table-info-contacts b {
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.pocket-dish .table-info-contacts a > svg:last-child {
+  flex: none;
+  color: #a2aab2;
+}
+.pocket-dish .table-info-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--dish-cta);
+}
+.pocket-dish .table-info-panel :is(a, button):focus-visible {
+  outline: 2px solid var(--dish-cta);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .pocket-dish .table-info-overlay {
+    background: rgba(23, 33, 43, 0.45);
+  }
+  .pocket-dish .table-info-panel {
+    top: 64px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    border-radius: 28px 28px 0 0;
+    box-shadow: none;
+  }
+  .pocket-dish .table-info-handle {
+    display: block;
+    flex: none;
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: #dfe3e7;
+  }
+  .pocket-dish .table-info-panel > header {
+    padding: 6px 16px 4px;
+  }
+  .pocket-dish .table-info-panel h2 {
+    font-size: 20px;
+  }
+  .pocket-dish .table-info-body {
+    gap: 12px;
+    padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Account menu icons: the same tone gradients as the table home's 3D tiles. */
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-blue {
+  --dish-face: linear-gradient(145deg, #7cc0f2, #2f78c9);
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-orange {
+  --dish-face: linear-gradient(145deg, #ffc27a, #ec8a2c);
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-green {
+  --dish-face: linear-gradient(145deg, #8fe0a8, #2fa565);
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-red {
+  --dish-face: linear-gradient(145deg, #ff9d92, #e0483f);
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-violet {
+  --dish-face: linear-gradient(145deg, #b9a2ff, #7b5cf0);
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-purple {
+  --dish-face: linear-gradient(145deg, #e0b0ff, #a35ce0);
+}
+.pocket-dish :is(.dish-account-menu-badge, .dish-account-icon).tone-teal {
+  --dish-face: linear-gradient(145deg, #6fd6d0, #22a29b);
+}
+.pocket-dish .dish-account-row .dish-account-icon[class*="tone-"] {
+  background: var(--dish-face);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.16);
+}
+@media (hover: hover) {
+  .pocket-dish .dish-account-row:hover .dish-account-icon[class*="tone-"] {
+    background: var(--dish-face);
+  }
+}
+.pocket-dish .dish-account-menu-badge[class*="tone-"] {
+  background: var(--dish-face);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.16);
 }

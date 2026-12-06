@@ -1,3 +1,4 @@
+import type { ContactChannel } from "@pocket/lib/pilot-requests-api";
 import type { Locale } from "@pocket/features/pocket/locales";
 
 type Lines = string[];
@@ -97,7 +98,8 @@ export type LandingCopy = {
     pilot: string;
     contactMe: string;
     name: string;
-    email: string;
+    channel: string;
+    contact: Record<ContactChannel, string>;
     venue: string;
     wishes: string;
     message: string;
@@ -109,7 +111,13 @@ export type LandingCopy = {
     donePilot: string;
     doneContact: string;
     again: string;
-    errors: { name: string; email: string; consent: string; limit: string; send: string };
+    errors: {
+      name: string;
+      contact: Record<ContactChannel, string>;
+      consent: string;
+      limit: string;
+      send: string;
+    };
   };
   footer: { text: Lines };
 };
@@ -268,7 +276,12 @@ const ru: LandingCopy = {
     pilot: "Тест пилота",
     contactMe: "Связаться со мной",
     name: "Имя",
-    email: "E-mail",
+    channel: "Как с вами связаться?",
+    contact: {
+      telegram: "Telegram: имя или номер",
+      whatsapp: "Номер WhatsApp",
+      email: "E-mail",
+    },
     venue: "Ресторан",
     wishes: "Что хотите протестировать",
     message: "Сообщение",
@@ -278,11 +291,15 @@ const ru: LandingCopy = {
     sending: "Отправляем…",
     doneTitle: "Спасибо, заявка отправлена",
     donePilot: "Свяжемся с вами, чтобы обсудить пилот.",
-    doneContact: "Свяжемся с вами по указанному e-mail.",
+    doneContact: "Напишем вам по указанному контакту.",
     again: "Отправить ещё одну",
     errors: {
       name: "Укажите имя",
-      email: "Укажите корректный e-mail",
+      contact: {
+        telegram: "Укажите имя пользователя или номер с кодом страны",
+        whatsapp: "Укажите номер с кодом страны, например +421…",
+        email: "Укажите корректный e-mail",
+      },
       consent: "Нужно согласие, чтобы мы могли связаться",
       limit: "Слишком много заявок. Попробуйте позже.",
       send: "Не удалось отправить. Проверьте связь и попробуйте ещё раз.",
@@ -448,7 +465,12 @@ const en: LandingCopy = {
     pilot: "Try the pilot",
     contactMe: "Contact me",
     name: "Name",
-    email: "Email",
+    channel: "How should we contact you?",
+    contact: {
+      telegram: "Telegram username or number",
+      whatsapp: "WhatsApp number",
+      email: "Email",
+    },
     venue: "Restaurant",
     wishes: "What would you like to try?",
     message: "Message",
@@ -458,11 +480,15 @@ const en: LandingCopy = {
     sending: "Sending…",
     doneTitle: "Thank you, request sent",
     donePilot: "We’ll get in touch to talk about the pilot.",
-    doneContact: "We’ll get in touch at the email you left.",
+    doneContact: "We’ll get in touch using the contact you left.",
     again: "Send another",
     errors: {
       name: "Enter your name",
-      email: "Enter a valid email",
+      contact: {
+        telegram: "Enter a username or a number with country code",
+        whatsapp: "Enter a number with country code, e.g. +421…",
+        email: "Enter a valid email",
+      },
       consent: "We need your consent to contact you",
       limit: "Too many requests. Please try again later.",
       send: "Could not send. Check your connection and try again.",
@@ -631,7 +657,12 @@ const ua: LandingCopy = {
     pilot: "Тест пілота",
     contactMe: "Зв’язатися зі мною",
     name: "Ім’я",
-    email: "E-mail",
+    channel: "Як із вами зв’язатися?",
+    contact: {
+      telegram: "Telegram: ім’я або номер",
+      whatsapp: "Номер WhatsApp",
+      email: "E-mail",
+    },
     venue: "Ресторан",
     wishes: "Що хочете протестувати",
     message: "Повідомлення",
@@ -641,11 +672,15 @@ const ua: LandingCopy = {
     sending: "Надсилаємо…",
     doneTitle: "Дякуємо, заявку надіслано",
     donePilot: "Зв’яжемося з вами, щоб обговорити пілот.",
-    doneContact: "Зв’яжемося з вами за вказаним e-mail.",
+    doneContact: "Напишемо вам за вказаним контактом.",
     again: "Надіслати ще одну",
     errors: {
       name: "Вкажіть ім’я",
-      email: "Вкажіть коректний e-mail",
+      contact: {
+        telegram: "Вкажіть ім’я користувача або номер із кодом країни",
+        whatsapp: "Вкажіть номер із кодом країни, наприклад +421…",
+        email: "Вкажіть коректний e-mail",
+      },
       consent: "Потрібна згода, щоб ми могли зв’язатися",
       limit: "Забагато заявок. Спробуйте пізніше.",
       send: "Не вдалося надіслати. Перевірте зв’язок і спробуйте ще раз.",
@@ -805,7 +840,12 @@ const sk: LandingCopy = {
     pilot: "Vyskúšať pilot",
     contactMe: "Kontaktujte ma",
     name: "Meno",
-    email: "E-mail",
+    channel: "Ako vás máme kontaktovať?",
+    contact: {
+      telegram: "Telegram: meno alebo číslo",
+      whatsapp: "Číslo WhatsApp",
+      email: "E-mail",
+    },
     venue: "Reštaurácia",
     wishes: "Čo chcete vyskúšať",
     message: "Správa",
@@ -815,11 +855,15 @@ const sk: LandingCopy = {
     sending: "Odosiela sa…",
     doneTitle: "Ďakujeme, žiadosť je odoslaná",
     donePilot: "Ozveme sa vám a preberieme pilot.",
-    doneContact: "Ozveme sa vám na uvedený e-mail.",
+    doneContact: "Ozveme sa vám na uvedený kontakt.",
     again: "Odoslať ďalšiu",
     errors: {
       name: "Zadajte meno",
-      email: "Zadajte platný e-mail",
+      contact: {
+        telegram: "Zadajte používateľské meno alebo číslo s predvoľbou krajiny",
+        whatsapp: "Zadajte číslo s predvoľbou krajiny, napr. +421…",
+        email: "Zadajte platný e-mail",
+      },
       consent: "Potrebujeme súhlas, aby sme vás mohli kontaktovať",
       limit: "Príliš veľa žiadostí. Skúste to neskôr.",
       send: "Nepodarilo sa odoslať. Skontrolujte pripojenie a skúste znova.",

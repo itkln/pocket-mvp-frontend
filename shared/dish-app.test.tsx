@@ -27,7 +27,6 @@ vi.mock("../features/pocket/customer/profile", () => ({
     <div>{hideSavedPlaces ? "profile-without-marketplace" : "marketplace"}</div>
   ),
   GuestSettings: () => null,
-  GuestProfileDialog: () => null,
 }));
 // The restaurant layout with the page its URL segment opens.
 const dish = (page?: "profile" | "reservations" | "settings") => {

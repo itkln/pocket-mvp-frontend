@@ -11,6 +11,7 @@ import "../../../shared/styles/vendor-floor.css";
 import "../../../shared/styles/vendor-qr.css";
 import "../../../shared/styles/vendor-bookings.css";
 import "../../../shared/styles/vendor-motion.css";
+import "../../../shared/styles/dish-auth.css";
 
 export const metadata: Metadata = {
   title: "Pocket Vendor",

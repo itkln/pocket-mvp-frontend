@@ -49,8 +49,14 @@ export function TableVenueScreen({
   desktopMenuQuery,
   onOpenSettings,
   user = null,
+  repeatOrder = null,
+  takeRepeat,
 }: {
   user?: AuthUser | null;
+  // A past order to repeat, chosen in the history of the table home screen; takeRepeat hands
+  // it over once and clears it.
+  repeatOrder?: TableOrder | null;
+  takeRepeat?: (handle: (order: TableOrder) => void) => void;
   token: string;
   onBack: () => void;
   notify?: (message: string) => void;
@@ -211,6 +217,8 @@ export function TableVenueScreen({
   useEffect(() => {
     if (historyOpen) historyHeadingRef.current?.focus();
   }, [historyOpen, historyOrderID, repeatOpen]);
+  // Until the history has the opened order (e.g. while it loads), the list is shown.
+  const historyEntry = historyOrders.find((entry) => entry.id === historyOrderID);
   const historyImages = useMemo(
     () =>
       new Map(menu.flatMap((category) => category.items.map((item) => [item.id, item.image_url]))),
@@ -407,6 +415,21 @@ export function TableVenueScreen({
     setCartOpen(false);
   };
 
+  // Repeat chosen in the history of the table home screen: once the table is open, show that
+  // order in this screen's history with its review (current prices and availability).
+  useEffect(() => {
+    if (!table || !repeatOrder) return;
+    takeRepeat?.((entry) => {
+      rememberOrder(entry);
+      setCartOpen(false);
+      setRepeatError("");
+      setHistoryOrderID(entry.id);
+      setHistoryOpen(true);
+      void prepareRepeat(entry);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- prepareRepeat reads the latest state
+  }, [table, repeatOrder, takeRepeat, rememberOrder]);
+
   if (loadError)
     return (
       <div className="dish-catalog-status" role="alert">
@@ -541,7 +564,7 @@ export function TableVenueScreen({
         >
           <div className="venue-table-order-panel">
             <header>
-              {(historyOrderID || repeatPlan) && (
+              {(historyEntry || repeatPlan) && (
                 <button
                   type="button"
                   aria-label={t("Назад к истории заказов")}
@@ -557,12 +580,8 @@ export function TableVenueScreen({
                 <h2 ref={historyHeadingRef} tabIndex={-1}>
                   {repeatPlan
                     ? t("Повторить заказ")
-                    : historyOrderID
-                      ? t("Заказ №{number}", {
-                          number:
-                            historyOrders.find((entry) => entry.id === historyOrderID)?.number ??
-                            "",
-                        })
+                    : historyEntry
+                      ? t("Заказ №{number}", { number: historyEntry.number })
                       : t("История заказов")}
                 </h2>
               </div>
@@ -579,7 +598,7 @@ export function TableVenueScreen({
                   money={money}
                   onQuantityChange={changeRepeatQuantity}
                 />
-              ) : historyOrderID ? (
+              ) : historyEntry ? (
                 historyOrders
                   .filter((entry) => entry.id === historyOrderID)
                   .map((entry) => (

@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, History, X } from "lucide-react";
+import { ArrowLeft, History, RotateCcw, X } from "lucide-react";
 import {
   getPublicVenue,
   getPublicVenueMenu,
   type PublicMenuCategory,
   type PublicVenue,
 } from "../../../../lib/public-catalog-api";
-import { resolveTableQR } from "../../../../lib/table-orders-api";
+import { resolveTableQR, type TableOrder } from "../../../../lib/table-orders-api";
 import { localeTags, useI18n } from "../../i18n";
 import { TableHistoryList } from "./table-history-list";
 import { TableOrderReceipt } from "./table-order-receipt";
@@ -20,12 +20,15 @@ export function VenueOrderHistoryDialog({
   signedIn = true,
   onSignIn,
   onClose,
+  onRepeat,
 }: {
   venueID?: string;
   qrToken?: string;
   signedIn?: boolean;
   onSignIn?: () => void;
   onClose: () => void;
+  // Only at a table: the order is repeated for this table after the guest checks it.
+  onRepeat?: (order: TableOrder) => void;
 }) {
   const { locale, t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -144,6 +147,18 @@ export function VenueOrderHistoryDialog({
             <TableOrderReceipt
               order={selected}
               variant="details"
+              action={
+                onRepeat && (
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={() => onRepeat(selected)}
+                  >
+                    <RotateCcw size={18} aria-hidden="true" />
+                    {t("Повторить заказ")}
+                  </button>
+                )
+              }
               venue={
                 venue
                   ? { name: venue.name, address: venue.address, logoURL: venue.logo_url }

@@ -46,7 +46,7 @@ export function VenueReservationPage() {
 }
 
 function TableEntryPage({ bill }: { bill: boolean }) {
-  const { qrToken, basePath, openSettings, openHistory } = useDishShell();
+  const { qrToken, basePath, openSettings, openHistory, user } = useDishShell();
   if (!qrToken) return null;
   return (
     <TableEntry
@@ -54,6 +54,7 @@ function TableEntryPage({ bill }: { bill: boolean }) {
       token={qrToken}
       basePath={basePath}
       billPage={bill}
+      signedIn={Boolean(user)}
       onSettings={openSettings}
       onHistory={openHistory}
     />
@@ -69,10 +70,13 @@ export function TableBillPage() {
 }
 
 export function TableMenuPage() {
-  const { qrToken, user, navigate, notify, menuQuery, openSettings } = useDishShell();
+  const { qrToken, user, navigate, notify, menuQuery, openSettings, repeatOrder, takeRepeat } =
+    useDishShell();
   if (!qrToken) return null;
   return (
     <TableVenueScreen
+      repeatOrder={repeatOrder}
+      takeRepeat={takeRepeat}
       key={qrToken}
       user={user}
       token={qrToken}
@@ -83,6 +87,11 @@ export function TableMenuPage() {
     />
   );
 }
+
+// Account pages are opened from the header menu on desktop and from the account page on phones;
+// back returns there.
+const accountBack = (navigate: (screen: string) => void) =>
+  navigate(window.matchMedia("(min-width: 761px)").matches ? "" : "profile");
 
 export function ReservationsPage() {
   const { user, navigate } = useDishShell();
@@ -96,7 +105,7 @@ export function ReservationsPage() {
           type="button"
           className="dish-back-button"
           aria-label={t("Назад")}
-          onClick={() => navigate("profile")}
+          onClick={() => accountBack(navigate)}
         >
           <ArrowLeft size={26} />
         </button>
@@ -140,27 +149,20 @@ function AccountMenuPage() {
   );
 }
 
-function SettingsSectionPage({
-  section,
-  notifications,
-}: {
-  section?: "profile" | "security";
-  notifications: boolean;
-}) {
+function SettingsSectionPage({ section }: { section: "profile" | "security" }) {
   const { user, setUser, navigate, signOut, editProfile, notify } = useDishShell();
   if (!user) return null;
   return (
     <GuestSettings
       key={section}
       initialSection={section}
-      onBack={() => navigate("profile")}
+      onBack={() => accountBack(navigate)}
       user={user}
       onNavigate={navigate}
       onLogout={signOut}
       onEditProfile={editProfile}
       onUpdate={setUser}
       notify={notify}
-      notifications={notifications}
     />
   );
 }
@@ -177,10 +179,6 @@ const useSettingsSection = () => {
 // /settings without a section is the same account menu as /profile.
 export function SettingsPage() {
   const section = useSettingsSection();
-  if (section) return <SettingsSectionPage section={section} notifications={false} />;
+  if (section) return <SettingsSectionPage section={section} />;
   return <AccountMenuPage />;
-}
-
-export function NotificationsPage() {
-  return <SettingsSectionPage section={useSettingsSection()} notifications />;
 }

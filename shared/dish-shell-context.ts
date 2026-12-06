@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { AuthUser } from "../lib/auth-api";
+import type { TableOrder } from "../lib/table-orders-api";
 
 // What the Dish layout shares with the pages under /r/[venueID] and /qr/[token].
 export type DishShell = {
@@ -18,6 +19,10 @@ export type DishShell = {
   openSettings: (page: "menu" | "language") => void;
   // Order history of this venue; guests who are not signed in are asked to sign in.
   openHistory: () => void;
+  // A past order the guest chose to repeat from the table home history; the table menu opens its
+  // review (current prices and availability) and then clears it.
+  repeatOrder: TableOrder | null;
+  takeRepeat: (handle: (order: TableOrder) => void) => void;
 };
 
 export const DishShellContext = createContext<DishShell | null>(null);

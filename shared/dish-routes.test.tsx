@@ -42,7 +42,7 @@ const pageRoutes = (dir: string, prefix = ""): string[] =>
   });
 
 it("serves only restaurant, table QR and sign-in routes", () => {
-  const account = ["profile", "reservations", "settings", "notifications"];
+  const account = ["profile", "reservations", "settings"];
   expect(pageRoutes(appDir).sort()).toEqual(
     [
       "/forgot-password",

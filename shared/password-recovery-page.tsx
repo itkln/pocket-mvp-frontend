@@ -77,9 +77,7 @@ export default function PasswordRecoveryPage({
       : "Придумайте новый пароль длиной от 12 до 128 символов.";
 
   return (
-    <main
-      className={`auth-screen ${product === "vendor" ? "vendor-auth" : ""} ${product === "dish" ? "dish-auth" : ""}`}
-    >
+    <main className="auth-screen dish-auth">
       <section className="auth-screen-content">
         <Link
           className="auth-brand"
@@ -180,7 +178,7 @@ export default function PasswordRecoveryPage({
               </Link>
             )}
             <button
-              className={`auth-submit ${product === "dish" && !ready ? "not-ready" : ""}`}
+              className={`auth-submit ${ready ? "" : "not-ready"}`}
               type="submit"
               disabled={submitting || (!requestMode && !token)}
             >

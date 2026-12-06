@@ -35,4 +35,4 @@ Mobile artwork variants use the corresponding mobile assets from the same refere
 - Team illustrations shift and rotate on hover.
 - Reduced motion disables entrances, hover transitions, sticky scroll sequences and autoplay.
 
-The callback block is a pilot request form (`landing-form.tsx`): try the pilot or be contacted. It posts to `POST /api/v1/public/pilot-requests`; stored requests are encrypted and read with `docker compose exec backend /app/pocket-leads`.
+The callback block is a pilot request form (`landing-form.tsx`): try the pilot or be contacted, through Telegram, WhatsApp or e-mail. It posts to `POST /api/v1/public/pilot-requests`; stored requests are encrypted and read with `docker compose exec backend /app/pocket-leads`.

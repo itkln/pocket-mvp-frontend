@@ -60,6 +60,7 @@ it("serves the workspace screens of each role and the sign-in routes", () => {
       "/forgot-password",
       "/invite",
       "/login",
+      "/privacy",
       "/register",
       "/reset-password",
       "/welcome",

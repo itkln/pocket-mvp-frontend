@@ -170,4 +170,39 @@ describe("VenueScreen", () => {
     );
     expect(vi.mocked(updateOwnerVenue).mock.calls[0][1].settings).not.toHaveProperty("preorder");
   });
+
+  it("saves the owner's company details and points at the wrong ones", async () => {
+    vi.mocked(updateOwnerVenue).mockClear();
+    vi.mocked(updateOwnerVenue).mockImplementation(
+      async (_id, input) => ({ ...venue, ...input, settings: input.settings ?? {} }) as OwnerVenue,
+    );
+    render(<VenueScreen venue={venue} notify={vi.fn()} owner />);
+    fireEvent.click(screen.getByRole("button", { name: "Реквизиты" }));
+    const fill = (label: RegExp, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill(/Название юрлица/, "Bistro s. r. o.");
+    fill(/Юридический адрес/, "Hlavná 1");
+    fill(/^IČO/, "56046805");
+    fill(/^DIČ/, "2122172448");
+    fireEvent.click(screen.getAllByRole("button", { name: "Сохранить" })[0]);
+    expect(screen.getByRole("alert").textContent).toBe("Проверьте IČO: 8 цифр");
+    expect(updateOwnerVenue).not.toHaveBeenCalled();
+    fill(/^IČO/, "56046804");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Сохранить" })[0]);
+    await waitFor(() =>
+      expect(vi.mocked(updateOwnerVenue).mock.calls[0][1].settings?.legal).toEqual({
+        name: "Bistro s. r. o.",
+        address: "Hlavná 1",
+        ico: "56046804",
+        dic: "2122172448",
+        ic_dph: "",
+      }),
+    );
+  });
+
+  it("hides the company details from managers", () => {
+    render(<VenueScreen venue={venue} notify={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Реквизиты" })).toBeNull();
+  });
 });
