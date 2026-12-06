@@ -21,7 +21,7 @@ test("a guest orders by QR, the staff serve and settle, the guest gets a receipt
 
   // The guest comes from the QR and sends two soups with a comment.
   await guest.goto(`${DISH}/ru/qr/${token}`);
-  await expect(guest.getByText("Стол 01")).toBeVisible();
+  await expect(guest.getByText(/^Стол 01 · /)).toBeVisible();
   await guest.getByRole("link", { name: "Заказать за стол" }).click();
   const cart = await addSoup(guest, token);
   await cart.getByRole("button", { name: "Добавить Борщ" }).click();
