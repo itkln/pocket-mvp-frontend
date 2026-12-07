@@ -401,7 +401,7 @@
   color: #fff;
 }
 
-/* The stage: positions on the plan are percentages of this box. */
+/* The stage holds the plan's plane (floorPlane in floor-model.ts, 960 x 640), scaled to fit it. */
 .floor-stage {
   position: absolute;
   top: 92px;
@@ -411,8 +411,8 @@
 }
 .floor-page .floor-canvas {
   position: relative;
-  width: calc(100% / var(--floor-scale));
-  height: calc(100% / var(--floor-scale));
+  width: 960px;
+  height: 640px;
   min-height: 0;
   overflow: visible;
   background: none;

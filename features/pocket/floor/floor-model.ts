@@ -97,6 +97,11 @@ export const tableCountLabel = (count: number) => {
   return `${count} ${noun}`;
 };
 
+// The plan is drawn on a plane of this size in pixels, scaled as a whole to fit the screen. Tables
+// are sized in pixels and placed in percent of the plane, so the floor looks the same on every
+// screen instead of tables running into each other where the stage is narrower.
+export const floorPlane = { width: 960, height: 640 };
+
 // How a table is drawn: its size in pixels and the centre of every chair around it, measured
 // from the table's top-left corner. Positions on the plan stay the table's top-left corner.
 const chairGap = 15;

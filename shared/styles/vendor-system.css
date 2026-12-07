@@ -290,6 +290,19 @@ button.vendor-stat-card:hover,
   color: #9aa3ab;
   font-size: 14px;
 }
+/* In a page header the options stay on one line; when the header is narrow the other actions
+   move under them instead of the options breaking apart. */
+.header-actions:has(> .vendor-segmented) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.header-actions > .vendor-segmented {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.header-actions > .vendor-segmented button {
+  white-space: nowrap;
+}
 
 .vendor-shell .page-area .status {
   padding: 5px 12px;

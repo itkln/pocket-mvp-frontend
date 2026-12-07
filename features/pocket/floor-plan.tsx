@@ -53,6 +53,7 @@ import {
   FloorSelection,
   FloorDragState,
   initialFloors,
+  floorPlane,
   tableGeometry,
   normalizeFloorPlan,
   fixtureLabel,
@@ -121,6 +122,23 @@ export function FloorPlan({
   );
   const [dragging, setDragging] = useState<FloorSelection>(null);
   const [zoom, setZoom] = useState(100);
+  // How much the plane is scaled to fit the stage before the zoom is applied.
+  const [fit, setFit] = useState(1);
+  const stageObserver = useRef<ResizeObserver | null>(null);
+  const stageRef = useCallback((stage: HTMLDivElement | null) => {
+    stageObserver.current?.disconnect();
+    stageObserver.current = null;
+    if (!stage || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const { width, height } = stage.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        setFit(Math.min(width / floorPlane.width, height / floorPlane.height));
+      }
+    };
+    stageObserver.current = new ResizeObserver(measure);
+    stageObserver.current.observe(stage);
+    measure();
+  }, []);
   const [snap, setSnap] = useState(true);
   const [history, setHistory] = useState({ undo: 0, redo: 0 });
   // The QR codes window; a table number opens it on that table.
@@ -705,7 +723,7 @@ export function FloorPlan({
     activeFloor.tables.filter((table) => tableState(table) === state).length;
   const saveState = saving ? t("Сохраняем...") : dirty ? t("Не сохранено") : t("Сохранено");
   const guide = view === "edit" && selectedTable ? tableGeometry(selectedTable) : null;
-  const stageStyle = { "--floor-scale": zoom / 100 } as CSSProperties;
+  const stageStyle = { "--floor-scale": (fit * zoom) / 100 } as CSSProperties;
   const zoomControls = (
     <>
       <button type="button" aria-label={t("Уменьшить масштаб")} onClick={() => changeZoom(-20)}>
@@ -940,7 +958,7 @@ export function FloorPlan({
                 </button>
               </div>
             )}
-            <div className="floor-stage">
+            <div className="floor-stage" ref={stageRef}>
               <div
                 className={`floor-canvas ${dragging ? "is-dragging" : ""} ${pickedBooking ? "is-picking" : ""}`}
                 onPointerMove={moveDraggedObject}
