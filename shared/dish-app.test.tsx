@@ -4,14 +4,15 @@ import DishApp from "./dish-app";
 import { ProfilePage, ReservationsPage, SettingsPage, VenueMenuPage } from "./dish-screens";
 import { getCurrentUser } from "../lib/auth-api";
 import { I18nProvider } from "../features/pocket/i18n";
-const { replace, push, segment } = vi.hoisted(() => ({
+const { replace, push, segment, pathname } = vi.hoisted(() => ({
   replace: vi.fn(),
   push: vi.fn(),
   segment: { current: null as string | null },
+  pathname: { current: "/ru/r/venue-id/profile" },
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
-  usePathname: () => "/ru/r/venue-id/profile",
+  usePathname: () => pathname.current,
   useSearchParams: () => new URLSearchParams(),
   useSelectedLayoutSegment: () => segment.current,
 }));
@@ -42,6 +43,7 @@ const dish = (page?: "profile" | "reservations" | "settings") => {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  pathname.current = "/ru/r/venue-id/profile";
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
@@ -223,4 +225,45 @@ it("returns to the restaurant after sign out without redirecting back to login",
   fireEvent.click(await screen.findByRole("button", { name: "Выйти из аккаунта" }));
   await waitFor(() => expect(push).toHaveBeenCalledWith("/ru/r/venue-id"));
   expect(replace).not.toHaveBeenCalled();
+});
+
+it("returns from an account page on a phone to the same menu sheet it was opened from", async () => {
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "u",
+    email: "a@example.test",
+    first_name: "Анна",
+    last_name: "Гость",
+    role: "customer",
+    capabilities: ["customer"],
+  });
+  pathname.current = "/ru/r/venue-id/reservations";
+  const view = render(<I18nProvider initialLocale="ru">{dish("reservations")}</I18nProvider>);
+  await screen.findByRole("heading", { name: "Мои брони" });
+  fireEvent.click(screen.getByRole("button", { name: "Назад" }));
+  expect(push).toHaveBeenLastCalledWith("/ru/r/venue-id");
+  // The router moves to the restaurant page: the layout stays and opens the sheet there.
+  pathname.current = "/ru/r/venue-id";
+  view.rerender(<I18nProvider initialLocale="ru">{dish()}</I18nProvider>);
+  const sheet = within(await screen.findByRole("dialog"));
+  expect(sheet.getByRole("button", { name: "История заказов" })).toBeInTheDocument();
+  expect(sheet.getByRole("button", { name: /Язык/ })).toBeInTheDocument();
+});
+
+it("closes the menu sheet on other navigation", async () => {
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "u",
+    email: "a@example.test",
+    first_name: "Анна",
+    last_name: "Гость",
+    role: "customer",
+    capabilities: ["customer"],
+  });
+  pathname.current = "/ru/r/venue-id";
+  const view = render(<I18nProvider initialLocale="ru">{dish()}</I18nProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Настройки меню" }));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  pathname.current = "/ru/r/venue-id/reservations";
+  view.rerender(<I18nProvider initialLocale="ru">{dish("reservations")}</I18nProvider>);
+  await screen.findByRole("heading", { name: "Мои брони" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

@@ -54,10 +54,13 @@ export default function DishApp({
   const publicScreen = publicScreens.includes(screen);
   // The layout stays mounted between its pages; per-page state starts over on each navigation.
   const [routeKey, setRouteKey] = useState(pathname);
+  // Set by backToMenu: the page it navigates to opens with the menu sheet instead of closing it.
+  const [menuOnArrival, setMenuOnArrival] = useState(false);
   if (routeKey !== pathname) {
     setRouteKey(pathname);
     setMenuQuery(params.get("q") ?? "");
-    setSettingsPage(null);
+    setSettingsPage(menuOnArrival ? "menu" : null);
+    setMenuOnArrival(false);
     setHistoryOpen(false);
     setSigningOut(false);
   }
@@ -126,6 +129,11 @@ export default function DishApp({
           signOut,
           editProfile: edit,
           openSettings: setSettingsPage,
+          backToMenu: () => {
+            // On computers account pages open from the header menu, which closes on its own.
+            setMenuOnArrival(!window.matchMedia("(min-width: 761px)").matches);
+            navigate("");
+          },
           openHistory: () => setHistoryOpen(true),
           repeatOrder,
           takeRepeat: (handle) => {

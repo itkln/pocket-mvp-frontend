@@ -6660,6 +6660,15 @@
   .pocket-dish .dish-table-home .dish-table-venue button {
     min-height: 130px;
   }
+  /* On a tall phone the tiles take the free height instead of leaving it empty above the brand. */
+  .pocket-dish .dish-table-home .dish-table-tiles {
+    flex: 1 1 auto;
+    max-height: 320px;
+  }
+  .pocket-dish .dish-table-home .dish-table-venue {
+    flex: 0.7 1 auto;
+    max-height: 230px;
+  }
 }
 
 @media (min-width: 761px) {

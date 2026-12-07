@@ -17,6 +17,8 @@ export type DishShell = {
   signOut: () => void;
   editProfile: () => void;
   openSettings: (page: "menu" | "language") => void;
+  // Back from an account page: the page it was opened over, with the phone menu sheet open again.
+  backToMenu: () => void;
   // Order history of this venue; guests who are not signed in are asked to sign in.
   openHistory: () => void;
   // A past order the guest chose to repeat from the table home history; the table menu opens its

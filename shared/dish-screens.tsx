@@ -88,13 +88,9 @@ export function TableMenuPage() {
   );
 }
 
-// Account pages are opened from the header menu on desktop and from the account page on phones;
-// back returns there.
-const accountBack = (navigate: (screen: string) => void) =>
-  navigate(window.matchMedia("(min-width: 761px)").matches ? "" : "profile");
 
 export function ReservationsPage() {
-  const { user, navigate } = useDishShell();
+  const { user, navigate, backToMenu } = useDishShell();
   const { locale, t } = useI18n();
   const router = useRouter();
   if (!user) return null;
@@ -105,7 +101,7 @@ export function ReservationsPage() {
           type="button"
           className="dish-back-button"
           aria-label={t("Назад")}
-          onClick={() => accountBack(navigate)}
+          onClick={backToMenu}
         >
           <ArrowLeft size={26} />
         </button>
@@ -150,13 +146,13 @@ function AccountMenuPage() {
 }
 
 function SettingsSectionPage({ section }: { section: "profile" | "security" }) {
-  const { user, setUser, navigate, signOut, editProfile, notify } = useDishShell();
+  const { user, setUser, navigate, signOut, editProfile, notify, backToMenu } = useDishShell();
   if (!user) return null;
   return (
     <GuestSettings
       key={section}
       initialSection={section}
-      onBack={() => accountBack(navigate)}
+      onBack={backToMenu}
       user={user}
       onNavigate={navigate}
       onLogout={signOut}
