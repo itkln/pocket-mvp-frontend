@@ -120,7 +120,6 @@ export function GuestProfile({
 export function GuestSettings({
   user,
   onNavigate,
-  onLogout,
   onUpdate,
   notify,
   onEditProfile,
@@ -183,7 +182,6 @@ export function GuestSettings({
             onSecurityEditorChange={setEditor}
             user={user}
             notify={notify}
-            onLogout={onLogout}
             onUpdate={onUpdate}
           />
         </div>

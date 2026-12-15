@@ -9,15 +9,13 @@ import {
   type AuthUser,
 } from "../../../lib/auth-api";
 import {
+  ArrowLeft,
   Bell,
   Camera,
   ChevronRight,
-  KeyRound,
-  Mail,
   Eye,
   EyeOff,
   Lock,
-  LogOut,
   MonitorSmartphone,
   ShieldCheck,
   UserRound,
@@ -26,6 +24,7 @@ import { userInitials } from "../model";
 import { TooltipContext, Button, PageHeader, PanelTitle, Field } from "../ui";
 import { useI18n } from "../i18n";
 import { useLocalizedError } from "../error-message";
+import { AccountSecurityList } from "./account-security";
 import { setMotionPreference, useMotionPreference } from "../motion-preference";
 
 type AccountSection = "profile" | "notifications" | "interface" | "security";
@@ -40,7 +39,6 @@ const preferencesKey = (userID: string) => `pocket:account-preferences:${userID}
 export function AccountScreen({
   user,
   notify,
-  onLogout,
   onUpdate,
   initialSection = "profile",
   embedded = false,
@@ -52,7 +50,6 @@ export function AccountScreen({
 }: {
   user: AuthUser;
   notify: (message: string) => void;
-  onLogout: () => void;
   onUpdate: (user: AuthUser) => void;
   initialSection?: AccountSection;
   embedded?: boolean;
@@ -127,6 +124,54 @@ export function AccountScreen({
       window.localStorage.removeItem(preferencesKey(user.id));
     }
   }, [user.id]);
+
+  // A phone shows either the list of sections or one section. An open section is a history entry, so
+  // the phone's own "back" returns to the list. Wider screens show both and ignore this.
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (embedded) return;
+    const onPopState = () => setOpened(new URLSearchParams(window.location.search).has("section"));
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [embedded]);
+
+  // Back from connecting Google: open this section, show the result once and clean the address.
+  const [connectResult, setConnectResult] = useState<string>();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("google");
+    if (!result) return;
+    const frame = window.requestAnimationFrame(() => {
+      url.searchParams.delete("google");
+      // Without it our "back" just closes the section: the previous history entry is Google.
+      if (!embedded) url.searchParams.delete("section");
+      window.history.replaceState(window.history.state, "", url);
+      setSection("security");
+      setOpened(true);
+      setConnectResult(result);
+      if (result === "connected") notify("Google подключен");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [embedded, notify]);
+
+  const openSection = (id: AccountSection) => {
+    setSection(id);
+    setConnectResult(undefined);
+    setEditingEmail(false);
+    setEditingPassword(false);
+    if (!window.matchMedia?.("(max-width: 760px)").matches) return;
+    window.history.pushState(null, "", `?section=${id}`);
+    setOpened(true);
+    window.scrollTo(0, 0);
+  };
+  const goBack = () => {
+    if (editingEmail || editingPassword) {
+      setEditingEmail(false);
+      setEditingPassword(false);
+      setFormError("");
+    } else if (new URLSearchParams(window.location.search).has("section")) window.history.back();
+    else setOpened(false);
+  };
 
   const submitProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -248,92 +293,111 @@ export function AccountScreen({
     }
   };
 
-  const sections: { id: AccountSection; label: string; icon: typeof UserRound; value?: string }[] =
-    [
-      { id: "profile", label: "Личные данные", icon: UserRound },
-      { id: "notifications", label: "Уведомления", icon: Bell },
-      ...(interfaceSettings
-        ? [{ id: "interface" as const, label: "Интерфейс", icon: MonitorSmartphone }]
-        : []),
-      { id: "security", label: "Безопасность", icon: ShieldCheck },
-    ];
+  const sections: { id: AccountSection; label: string; icon: typeof UserRound }[] = [
+    { id: "profile", label: "Личные данные", icon: UserRound },
+    { id: "notifications", label: "Уведомления", icon: Bell },
+    ...(interfaceSettings
+      ? [{ id: "interface" as const, label: "Интерфейс", icon: MonitorSmartphone }]
+      : []),
+    { id: "security", label: "Безопасность", icon: ShieldCheck },
+  ];
+
+  const photoInput = (
+    <input
+      type="file"
+      aria-label={t("Изменить фотографию")}
+      accept="image/jpeg,image/png,image/webp"
+      disabled={uploadingAvatar}
+      onChange={(event) => {
+        void uploadPhoto(event.target.files?.[0]);
+        event.currentTarget.value = "";
+      }}
+    />
+  );
+
+  const hero = (
+    <section className={`${embedded ? "panel " : ""}account-profile-hero`}>
+      <label
+        className={`account-profile-avatar account-avatar-editor ${uploadingAvatar ? "loading" : ""}`}
+        title={embedded && showTooltips ? t("Изменить фотографию") : undefined}
+      >
+        {user.avatar_url ? (
+          <i
+            className="account-avatar-image"
+            style={{ backgroundImage: `url("${user.avatar_url}")` }}
+          />
+        ) : (
+          userInitials(user)
+        )}
+        {embedded && photoInput}
+        {embedded && (
+          <span>
+            <Camera size={20} />
+          </span>
+        )}
+      </label>
+      <div>
+        <h2>
+          {user.first_name} {user.last_name}
+        </h2>
+        <p>{user.email}</p>
+        {!embedded && (
+          <label className={`account-photo-button ${uploadingAvatar ? "loading" : ""}`.trim()}>
+            {photoInput}
+            <Camera size={18} aria-hidden="true" />
+            {t("Изменить фото")}
+          </label>
+        )}
+        {avatarError && (
+          <small className="account-avatar-error" role="alert">
+            {t(avatarError)}
+          </small>
+        )}
+      </div>
+    </section>
+  );
 
   return (
-    <div className="account-page">
+    <div className={`account-page ${opened ? "section-open" : ""}`.trim()}>
       {!embedded && (
-        <PageHeader
-          title={t("Настройки")}
-          actions={
-            <Button
-              className="account-header-logout"
-              kind="danger"
-              icon={LogOut}
-              onClick={onLogout}
-            >
-              {t("Выйти из аккаунта")}
-            </Button>
-          }
-        />
-      )}
-      {(!embedded || section === "profile") && (
-        <section className="panel account-profile-hero">
-          <label
-            className={`account-profile-avatar account-avatar-editor ${uploadingAvatar ? "loading" : ""}`}
-            title={showTooltips ? t("Изменить фотографию") : undefined}
-          >
-            {user.avatar_url ? (
-              <i
-                className="account-avatar-image"
-                style={{ backgroundImage: `url("${user.avatar_url}")` }}
-              />
-            ) : (
-              userInitials(user)
-            )}
-            <input
-              type="file"
-              aria-label={t("Изменить фотографию")}
-              accept="image/jpeg,image/png,image/webp"
-              disabled={uploadingAvatar}
-              onChange={(event) => {
-                void uploadPhoto(event.target.files?.[0]);
-                event.currentTarget.value = "";
-              }}
-            />
-            <span>
-              <Camera size={20} />
-            </span>
-          </label>
-          <div>
-            <h2>
-              {user.first_name} {user.last_name}
-            </h2>
-            <p>{user.email}</p>
-            {avatarError && (
-              <small className="account-avatar-error" role="alert">
-                {t(avatarError)}
-              </small>
-            )}
+        <>
+          <PageHeader title={t("Настройки")} />
+          <div className="account-phone-header">
+            <button type="button" aria-label={t("Назад")} onClick={goBack}>
+              <ArrowLeft size={20} aria-hidden="true" />
+            </button>
+            <strong>{t(sections.find(({ id }) => id === section)?.label ?? "")}</strong>
           </div>
-        </section>
+        </>
       )}
+      {embedded && section === "profile" && hero}
       <div className="account-settings-layout">
         {!embedded && (
-          <nav className="panel account-section-list" aria-label={t("Разделы настроек")}>
-            {sections.map(({ id, label, icon: Icon, value }) => (
-              <button
-                type="button"
-                className={section === id ? "active" : ""}
-                key={id}
-                onClick={() => setSection(id)}
-              >
-                <span>
-                  <Icon size={20} strokeWidth={1.8} />
-                </span>
-                <strong>{t(label)}</strong>
-                {value && <small>{value}</small>}
-              </button>
-            ))}
-          </nav>
+          <aside className="account-sidebar">
+            <div className="panel account-sidebar-card">
+              {hero}
+              <nav className="account-section-list" aria-label={t("Разделы настроек")}>
+                {sections.map(({ id, label, icon: Icon }) => (
+                  <button
+                    type="button"
+                    className={section === id ? "active" : ""}
+                    key={id}
+                    onClick={() => openSection(id)}
+                  >
+                    <span className="account-badge" data-tone={id}>
+                      <Icon size={19} strokeWidth={2} aria-hidden="true" />
+                    </span>
+                    <strong>{t(label)}</strong>
+                    <ChevronRight
+                      className="account-section-chevron"
+                      size={18}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </aside>
         )}
         <section className="panel account-section-panel">
           {section === "profile" && (
@@ -454,10 +518,7 @@ export function AccountScreen({
           )}
           {section === "security" && (
             <div className="account-preference-panel account-security-panel">
-              <PanelTitle
-                title={t("Безопасность")}
-                subtitle={t("E-mail и пароль для входа в аккаунт.")}
-              />
+              <PanelTitle title={t("Безопасность")} subtitle={t("Способы входа в аккаунт.")} />
               {editingEmail ? (
                 <form
                   className="account-password-form"
@@ -587,52 +648,19 @@ export function AccountScreen({
                   </div>
                 </form>
               ) : (
-                <div className="account-security-list">
-                  <div>
-                    {embedded && (
-                      <span className="dish-account-icon tone-blue" aria-hidden="true">
-                        <Mail size={19} />
-                      </span>
-                    )}
-                    <div>
-                      <strong>E-mail</strong>
-                      <p>{user.email}</p>
-                    </div>
-                    <Button
-                      kind="quiet"
-                      ariaLabel={t("Изменить e-mail")}
-                      onClick={() => {
-                        setEditingEmail(true);
-                        setShowPasswords(false);
-                        setFormError("");
-                      }}
-                    >
-                      {embedded ? <ChevronRight size={18} aria-hidden="true" /> : t("Изменить")}
-                    </Button>
-                  </div>
-                  <div>
-                    {embedded && (
-                      <span className="dish-account-icon tone-violet" aria-hidden="true">
-                        <KeyRound size={19} />
-                      </span>
-                    )}
-                    <div>
-                      <strong>{t("Пароль")}</strong>
-                      <p>••••••••••••</p>
-                    </div>
-                    <Button
-                      kind="quiet"
-                      ariaLabel={t("Изменить пароль")}
-                      onClick={() => {
-                        setEditingPassword(true);
-                        setShowPasswords(false);
-                        setFormError("");
-                      }}
-                    >
-                      {embedded ? <ChevronRight size={18} aria-hidden="true" /> : t("Изменить")}
-                    </Button>
-                  </div>
-                </div>
+                <AccountSecurityList
+                  user={user}
+                  embedded={embedded}
+                  notify={notify}
+                  onUpdate={onUpdate}
+                  connectResult={connectResult}
+                  onEdit={(editor) => {
+                    if (editor === "email") setEditingEmail(true);
+                    else setEditingPassword(true);
+                    setShowPasswords(false);
+                    setFormError("");
+                  }}
+                />
               )}
             </div>
           )}

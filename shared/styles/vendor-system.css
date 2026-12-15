@@ -756,26 +756,8 @@ button.vendor-stat-card:hover,
   font-size: 16px;
 }
 .vendor-shell .account-security-list {
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
-}
-.vendor-shell .account-security-list > div {
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line);
-}
-.vendor-shell .account-security-list > div:last-child {
-  border-bottom: 0;
-}
-.vendor-shell .account-security-list strong {
-  font-size: 18px;
-  font-weight: 600;
-}
-.vendor-shell .account-security-list p {
-  margin-top: 6px;
-  font-size: 16px;
-}
-.vendor-shell .page-area .account-security-list .button {
-  min-height: 44px;
-  padding: 0 16px;
 }
 .vendor-shell .setting-toggles {
   display: grid;

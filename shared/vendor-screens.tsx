@@ -200,7 +200,6 @@ export function AccountPage() {
     <AccountScreen
       user={shell.user}
       notify={shell.notify}
-      onLogout={shell.signOut}
       onUpdate={shell.setUser}
       interfaceSettings
     />

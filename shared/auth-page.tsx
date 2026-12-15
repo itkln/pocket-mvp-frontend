@@ -4,15 +4,23 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { vendorInviteReturnTo } from "../lib/staff-invitations";
-import { login, register } from "../lib/auth-api";
+import { getOAuthProviders, googleSignInURL, login, register } from "../lib/auth-api";
 import { dishAuthPath, dishReturnTo } from "../lib/dish-auth-navigation";
 import { useLocalizedError } from "../features/pocket/error-message";
+import { GoogleLogo } from "../features/pocket/google-logo";
 import { useI18n } from "../features/pocket/i18n";
 
 type AuthMode = "login" | "register";
 type PocketProduct = "vendor" | "dish";
+
+// Reasons the API gives in ?error= when it sends the browser back from Google.
+const oauthErrors: Record<string, string> = {
+  oauth: "Не удалось войти через Google. Попробуйте еще раз",
+  oauth_cancelled: "Вход через Google отменен",
+  oauth_email: "Аккаунт с этим e-mail уже есть. Войдите по паролю или восстановите его",
+};
 
 export default function AuthPage({
   mode,
@@ -20,6 +28,7 @@ export default function AuthPage({
   returnTo,
   embedded = false,
   unavailable = false,
+  oauthError,
 }: {
   mode: AuthMode;
   product?: PocketProduct;
@@ -27,6 +36,7 @@ export default function AuthPage({
   embedded?: boolean;
   // The app sent the user here because the server did not answer, not because they signed out.
   unavailable?: boolean;
+  oauthError?: string;
 }) {
   const Container = embedded ? "div" : "main";
   const Heading = embedded ? "h2" : "h1";
@@ -45,7 +55,9 @@ export default function AuthPage({
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [error, setError] = useState(
-    unavailable ? "Сервер временно недоступен. Попробуйте еще раз" : "",
+    unavailable
+      ? "Сервер временно недоступен. Попробуйте еще раз"
+      : ((oauthError && oauthErrors[oauthError]) ?? ""),
   );
   const [submitting, setSubmitting] = useState(false);
   const isDish = product === "dish";
@@ -54,6 +66,18 @@ export default function AuthPage({
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState("");
   const strength = passwordStrength(password);
+  const [google, setGoogle] = useState(false);
+
+  // The button appears only where Google sign-in is configured; the form works without it.
+  useEffect(() => {
+    let active = true;
+    getOAuthProviders()
+      .then((providers) => active && setGoogle(providers.includes("google")))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -257,6 +281,21 @@ export default function AuthPage({
                 : t("Зарегистрироваться")}
           </button>
         </form>
+
+        {google && (
+          <div className="auth-oauth">
+            <span className="auth-oauth-divider">{t("или")}</span>
+            <a className="auth-google" href={googleSignInURL(product, locale, destination)}>
+              <GoogleLogo />
+              {t("Продолжить с Google")}
+            </a>
+            <small>
+              {t(
+                "Продолжая с Google, вы принимаете условия использования и политику конфиденциальности",
+              )}
+            </small>
+          </div>
+        )}
 
         <p className="auth-switch">
           <span className="auth-switch-text">

@@ -9,6 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
       product="dish"
       returnTo={queryValue(query.returnTo)}
       unavailable={queryValue(query.error) === "unavailable"}
+      oauthError={queryValue(query.error)}
     />
   );
 }

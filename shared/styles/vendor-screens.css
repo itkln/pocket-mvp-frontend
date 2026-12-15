@@ -222,43 +222,340 @@ button.overview-rating:hover {
   width: 100%;
   gap: 20px;
 }
+/* On the left: one block with who it is and the sections, then the way out. */
+.account-sidebar {
+  display: grid;
+  align-self: start;
+  gap: 14px;
+}
+.account-sidebar-card {
+  padding: 10px;
+}
 .vendor-shell .account-profile-hero {
-  grid-template-columns: 88px minmax(0, 1fr);
-  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin-bottom: 10px;
+  padding: 14px 8px 20px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  text-align: center;
+}
+.vendor-shell .account-profile-hero > div {
+  min-width: 0;
+  max-width: 100%;
 }
 .vendor-shell .account-profile-hero .account-profile-avatar {
   width: 88px;
   height: 88px;
+  font-size: 26px;
 }
 .vendor-shell .account-profile-hero h2 {
-  font-size: 24px;
+  font-size: 20px;
+  font-weight: 600;
 }
 .vendor-shell .account-profile-hero p {
-  font-size: 16px;
+  margin-top: 2px;
+  font-size: 15px;
 }
 @media (min-width: 761px) {
   .vendor-shell .account-settings-layout {
     grid-template-columns: 260px minmax(0, 1fr);
     gap: 20px;
   }
+  .account-phone-header,
+  .account-section-chevron {
+    display: none;
+  }
 }
 /* Corners nest: the 28px block, 10px of padding, 18px rows. */
-.vendor-shell .page-area .account-section-list {
-  padding: 10px;
-  border-radius: var(--vendor-radius-block);
+.vendor-shell .account-section-list {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 0;
 }
 .vendor-shell .account-section-list button {
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  gap: 12px;
   min-height: 52px;
   padding: 0 12px;
   border-radius: 18px;
   font-size: 16px;
 }
-.vendor-shell .account-section-panel {
-  padding: 28px;
-}
 .vendor-shell .account-section-list strong {
   font-size: 16px;
   font-weight: 500;
+}
+.account-section-chevron {
+  grid-column: 4;
+  color: #a4adb7;
+}
+.vendor-shell .account-sidebar .account-avatar-editor {
+  cursor: default;
+}
+.vendor-shell .account-photo-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 0 20px;
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vendor-shell .account-photo-button:hover {
+  background: color-mix(in srgb, var(--accent) 16%, #fff);
+}
+.vendor-shell .account-photo-button.loading {
+  opacity: 0.6;
+  cursor: wait;
+}
+.vendor-shell .account-photo-button > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.vendor-shell .account-photo-button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.vendor-shell .account-section-panel {
+  padding: 28px;
+}
+/* Round coloured badges, as in the Pocket Dish account menu, but brighter and further apart in hue. */
+.vendor-shell .account-badge {
+  --tone: #2b8fe6;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--tone), #fff 14%),
+    color-mix(in srgb, var(--tone), #000 4%)
+  );
+  color: #fff;
+}
+.vendor-shell .account-section-list button > .account-badge {
+  width: 36px;
+  height: 36px;
+  color: #fff;
+}
+.vendor-shell .account-badge[data-tone="notifications"] {
+  --tone: #f7931e;
+}
+.vendor-shell .account-badge[data-tone="interface"] {
+  --tone: #2fb56a;
+}
+.vendor-shell .account-badge[data-tone="security"] {
+  --tone: #7d55e8;
+}
+.vendor-shell .account-badge.account-google-icon {
+  background: #f2f4f6;
+}
+
+/* Security: a tip while Google is the only way in, then the ways in. */
+.account-security-tip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+}
+.account-security-tip > div {
+  flex: 1;
+  min-width: 0;
+}
+.account-security-tip strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+.account-security-tip p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.account-security-sent {
+  align-items: flex-start;
+}
+.account-security-sent p b {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.account-security-sent ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.account-security-sent small {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.account-security-sent small button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.account-security-sent small button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.vendor-shell .account-security-list > div {
+  display: flex;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.vendor-shell .account-security-list > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.vendor-shell .account-security-list > div > div {
+  flex: 1;
+  min-width: 0;
+}
+.vendor-shell .account-security-list strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+.vendor-shell .account-security-list p {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.vendor-shell .account-security-list small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.vendor-shell .account-security-list small svg {
+  flex: none;
+}
+.vendor-shell .page-area .account-security-tip .button,
+.vendor-shell .page-area .account-security-list .button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.vendor-shell .page-area .account-security-list .button.primary {
+  color: #fff;
+}
+.vendor-shell .page-area .account-security-list .button.quiet:disabled {
+  color: #a2aab2;
+}
+.account-connected {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #e3f6ec;
+  color: #1f7a49;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Phone: the list of sections first, then one section with its own header. */
+@media (max-width: 760px) {
+  .vendor-shell .account-page:not(.section-open) :is(.account-phone-header, .account-section-panel),
+  .vendor-shell .account-page.section-open :is(.page-header, .account-sidebar, .panel-title) {
+    display: none;
+  }
+  .account-phone-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+  }
+  .account-phone-header strong {
+    font-weight: 600;
+  }
+  .account-phone-header button {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .vendor-shell .page-area .account-sidebar-card {
+    display: grid;
+    gap: 14px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .vendor-shell .account-profile-hero,
+  .vendor-shell .account-section-list {
+    margin: 0;
+    border: 0;
+    border-radius: var(--vendor-radius-block);
+    background: #fff;
+  }
+  .vendor-shell .account-profile-hero {
+    padding: 24px 18px;
+  }
+  .vendor-shell .account-section-list {
+    gap: 0;
+    padding: 4px 16px;
+  }
+  .vendor-shell .account-section-list button,
+  .vendor-shell .account-section-list button.active {
+    min-height: 60px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+  }
+  .vendor-shell .account-section-list button + button {
+    border-top: 1px solid var(--line);
+  }
+  .vendor-shell .account-section-panel {
+    padding: 20px;
+  }
+  .account-security-tip {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  /* Next to the 44px badge; the button goes under them. */
+  .account-security-tip > div {
+    flex-basis: calc(100% - 58px);
+  }
+  .vendor-shell .account-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vendor-shell .account-security-list > div:first-child {
+    padding-top: 4px;
+  }
+  /* The same e-mail is in the next row. */
+  .account-google-email,
+  .vendor-shell .page-area .account-security-list .button.quiet:disabled {
+    display: none;
+  }
 }
 
 /* Reviews: filters on top of one block, then a feed of reviews separated by lines. */

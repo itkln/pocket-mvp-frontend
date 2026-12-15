@@ -1339,12 +1339,6 @@ export const vendorTranslations: TranslationRow[] = [
     "Рідкісні оновлення про нові можливості.",
     "Občasné informácie o nových funkciách.",
   ],
-  [
-    "E-mail и пароль для входа в аккаунт.",
-    "E-mail and password used to sign in.",
-    "E-mail і пароль для входу до акаунта.",
-    "E-mail a heslo na prihlásenie do účtu.",
-  ],
   ["Изменить", "Change", "Змінити", "Zmeniť"],
   ["Изменить e-mail", "Change e-mail", "Змінити e-mail", "Zmeniť e-mail"],
   ["Новый e-mail", "New e-mail", "Новий e-mail", "Nový e-mail"],

@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   changeEmail,
   changePassword,
+  disconnectGoogle,
+  getOAuthProviders,
+  requestPasswordReset,
   updateAvatar,
   updateProfile,
   type AuthUser,
@@ -17,6 +20,9 @@ vi.mock("../../../lib/auth-api", async () => {
     ...actual,
     changeEmail: vi.fn(),
     changePassword: vi.fn(),
+    disconnectGoogle: vi.fn(),
+    getOAuthProviders: vi.fn(),
+    requestPasswordReset: vi.fn(),
     updateAvatar: vi.fn(),
     updateProfile: vi.fn(),
   };
@@ -38,6 +44,8 @@ const user: AuthUser = {
 describe("AccountScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getOAuthProviders).mockResolvedValue(["google"]);
+    window.history.replaceState(null, "", "/ru/owner/account");
     window.localStorage.clear();
   });
 
@@ -46,7 +54,7 @@ describe("AccountScreen", () => {
     const notify = vi.fn();
     render(
       <I18nProvider>
-        <AccountScreen user={user} notify={notify} onLogout={vi.fn()} onUpdate={vi.fn()} />
+        <AccountScreen user={user} notify={notify} onUpdate={vi.fn()} />
       </I18nProvider>,
     );
 
@@ -77,7 +85,7 @@ describe("AccountScreen", () => {
     const onUpdate = vi.fn();
     render(
       <I18nProvider>
-        <AccountScreen user={user} notify={notify} onLogout={vi.fn()} onUpdate={onUpdate} />
+        <AccountScreen user={user} notify={notify} onUpdate={onUpdate} />
       </I18nProvider>,
     );
 
@@ -98,6 +106,58 @@ describe("AccountScreen", () => {
     });
   });
 
+  it("offers a password by letter when the account opens only with Google", async () => {
+    vi.mocked(requestPasswordReset).mockResolvedValue(undefined);
+    const google = { ...user, has_password: false, providers: ["google"] };
+    render(
+      <I18nProvider>
+        <AccountScreen user={google} notify={vi.fn()} onUpdate={vi.fn()} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Безопасность" }));
+    expect(screen.getByText("Один способ входа")).toBeInTheDocument();
+    expect(screen.getByText("Не задан — сейчас вы входите через Google")).toBeInTheDocument();
+    expect(screen.getByText("Подключен")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Изменить e-mail" })).toBeDisabled();
+    for (const name of ["Изменить пароль", "Отключить Google"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Задать пароль" })[0]!);
+    expect(await screen.findByRole("status")).toHaveTextContent("Проверьте почту");
+    expect(requestPasswordReset).toHaveBeenCalledWith("owner@example.com", "ru", "vendor");
+    expect(screen.queryByRole("button", { name: "Задать пароль" })).not.toBeInTheDocument();
+  });
+
+  it("disconnects Google when there is a password", async () => {
+    const updated = { ...user, has_password: true, providers: [] };
+    vi.mocked(disconnectGoogle).mockResolvedValue(updated);
+    const onUpdate = vi.fn();
+    render(
+      <I18nProvider>
+        <AccountScreen
+          user={{ ...updated, providers: ["google"] }}
+          notify={vi.fn()}
+          onUpdate={onUpdate}
+        />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Безопасность" }));
+    fireEvent.click(screen.getByRole("button", { name: "Отключить Google" }));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(updated));
+  });
+
+  it("opens security with the reason when Google was not connected", async () => {
+    window.history.replaceState(null, "", "/ru/owner/account?google=email");
+    render(
+      <I18nProvider>
+        <AccountScreen user={user} notify={vi.fn()} onUpdate={vi.fn()} />
+      </I18nProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("с тем же e-mail");
+    expect(await screen.findByRole("button", { name: "Подключить Google" })).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
+
   it("uploads a shared profile photo", async () => {
     const updated = { ...user, avatar_url: "http://localhost:8080/api/v1/auth/me/avatar?v=1" };
     vi.mocked(updateAvatar).mockResolvedValue(updated);
@@ -105,7 +165,7 @@ describe("AccountScreen", () => {
     const onUpdate = vi.fn();
     render(
       <I18nProvider>
-        <AccountScreen user={user} notify={notify} onLogout={vi.fn()} onUpdate={onUpdate} />
+        <AccountScreen user={user} notify={notify} onUpdate={onUpdate} />
       </I18nProvider>,
     );
 
@@ -119,26 +179,35 @@ describe("AccountScreen", () => {
     });
   });
 
-  it("keeps sign out in the account header instead of security", () => {
-    const onLogout = vi.fn();
-    render(
-      <I18nProvider>
-        <AccountScreen user={user} notify={vi.fn()} onLogout={onLogout} onUpdate={vi.fn()} />
-      </I18nProvider>,
-    );
-
-    const signOut = screen.getByRole("button", { name: "Выйти из аккаунта" });
-    expect(document.querySelector(".header-actions")).toContainElement(signOut);
-    expect(signOut).toHaveClass("account-header-logout");
-
-    fireEvent.click(signOut);
-    expect(onLogout).toHaveBeenCalledOnce();
+  it("opens one section at a time on a phone and returns to the list", async () => {
+    const wide = window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as never;
+    window.scrollTo = vi.fn() as never;
+    try {
+      const { container } = render(
+        <I18nProvider>
+          <AccountScreen user={user} notify={vi.fn()} onUpdate={vi.fn()} />
+        </I18nProvider>,
+      );
+      const page = container.querySelector(".account-page");
+      expect(page).not.toHaveClass("section-open");
+      fireEvent.click(screen.getByRole("button", { name: "Безопасность" }));
+      expect(page).toHaveClass("section-open");
+      expect(window.location.search).toBe("?section=security");
+      fireEvent.click(screen.getByRole("button", { name: "Изменить пароль" }));
+      fireEvent.click(screen.getByRole("button", { name: "Назад" }));
+      expect(screen.getByRole("button", { name: "Изменить пароль" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Назад" }));
+      await waitFor(() => expect(page).not.toHaveClass("section-open"));
+    } finally {
+      window.matchMedia = wide;
+    }
   });
 
   it("keeps language selection in the global header", () => {
     render(
       <I18nProvider>
-        <AccountScreen user={user} notify={vi.fn()} onLogout={vi.fn()} onUpdate={vi.fn()} />
+        <AccountScreen user={user} notify={vi.fn()} onUpdate={vi.fn()} />
       </I18nProvider>,
     );
 
@@ -152,7 +221,7 @@ describe("AccountScreen", () => {
     const onUpdate = vi.fn();
     render(
       <I18nProvider>
-        <AccountScreen user={user} notify={notify} onLogout={vi.fn()} onUpdate={onUpdate} />
+        <AccountScreen user={user} notify={notify} onUpdate={onUpdate} />
       </I18nProvider>,
     );
 
@@ -174,7 +243,7 @@ describe("AccountScreen", () => {
   it("uses the Ukrainian shared-settings labels", async () => {
     render(
       <I18nProvider initialLocale="ua">
-        <AccountScreen user={user} notify={vi.fn()} onLogout={vi.fn()} onUpdate={vi.fn()} />
+        <AccountScreen user={user} notify={vi.fn()} onUpdate={vi.fn()} />
       </I18nProvider>,
     );
     await waitFor(() => expect(screen.getAllByText("Налаштування").length).toBeGreaterThan(0));
@@ -184,13 +253,7 @@ describe("AccountScreen", () => {
   it("switches interface animations off on this device and back on", () => {
     render(
       <I18nProvider>
-        <AccountScreen
-          user={user}
-          notify={vi.fn()}
-          onLogout={vi.fn()}
-          onUpdate={vi.fn()}
-          interfaceSettings
-        />
+        <AccountScreen user={user} notify={vi.fn()} onUpdate={vi.fn()} interfaceSettings />
       </I18nProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Интерфейс" }));
@@ -211,7 +274,7 @@ describe("AccountScreen", () => {
   it("keeps the interface section out of the shared Dish settings", () => {
     render(
       <I18nProvider>
-        <AccountScreen user={user} notify={vi.fn()} onLogout={vi.fn()} onUpdate={vi.fn()} />
+        <AccountScreen user={user} notify={vi.fn()} onUpdate={vi.fn()} />
       </I18nProvider>,
     );
     expect(screen.queryByRole("button", { name: "Интерфейс" })).not.toBeInTheDocument();

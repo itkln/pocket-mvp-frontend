@@ -11,6 +11,7 @@ const errorSourceByCode: Record<string, string> = {
   account_exists: "Аккаунт с таким e-mail уже существует",
   invalid_credentials: "Неверный e-mail или пароль",
   invalid_current_password: "Текущий пароль указан неверно",
+  password_required: "Сначала задайте пароль: сейчас это единственный способ входа",
   invalid_avatar: "Используйте JPEG, PNG или WebP",
   avatar_too_large: "Фотография должна быть меньше 2 МБ",
   invalid_reset_token: "Ссылка недействительна или устарела",

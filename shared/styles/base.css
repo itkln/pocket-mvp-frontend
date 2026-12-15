@@ -1154,6 +1154,56 @@ td {
   opacity: 0.7;
 }
 
+.auth-oauth {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.auth-oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #737d87;
+  font-size: 14px;
+}
+
+.auth-oauth-divider::before,
+.auth-oauth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e4e7ea;
+}
+
+.auth-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  box-sizing: border-box;
+  border: 1px solid #dadce0;
+  border-radius: 16px;
+  background: #fff;
+  color: #202831;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-google:hover {
+  background: #f7f9fa;
+}
+
+.auth-oauth small {
+  color: #737d87;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .auth-switch {
   margin: 24px 0 0;
   color: var(--muted);
@@ -1996,6 +2046,18 @@ td {
   white-space: nowrap;
 }
 
+.account-security-list .account-security-note {
+  white-space: normal;
+}
+
+.account-security-list small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .account-security-list .button {
   min-height: 34px;
   padding: 0 10px;
@@ -2012,15 +2074,6 @@ td {
 .account-page > .page-header {
   width: 100%;
   margin-bottom: 6px;
-}
-
-.account-header-logout.button.danger {
-  background: #d84f43;
-  color: #fff;
-}
-
-.account-header-logout.button.danger:hover {
-  background: #c84439;
 }
 
 @media (max-width: 560px) {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AuthPage from "./auth-page";
-import { login, register } from "../lib/auth-api";
+import { getOAuthProviders, login, register } from "../lib/auth-api";
 import { APIError } from "../lib/api-client";
 import { I18nProvider } from "../features/pocket/i18n";
 
@@ -31,11 +31,12 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("../lib/auth-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../lib/auth-api")>();
-  return { ...actual, login: vi.fn(), register: vi.fn() };
+  return { ...actual, login: vi.fn(), register: vi.fn(), getOAuthProviders: vi.fn() };
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getOAuthProviders).mockResolvedValue([]);
   window.localStorage.clear();
 });
 
@@ -202,6 +203,32 @@ describe("AuthPage", () => {
       "href",
       "/sk/forgot-password",
     );
+  });
+
+  it("offers Google only where it is configured and comes back to the same page", async () => {
+    const { unmount } = render(<AuthPage mode="login" product="dish" />);
+    await waitFor(() => expect(getOAuthProviders).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: "Продолжить с Google" })).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(getOAuthProviders).mockResolvedValue(["google"]);
+    render(<AuthPage mode="login" product="dish" returnTo="/ru/r/casa/menu" />);
+    const link = await screen.findByRole("link", { name: "Продолжить с Google" });
+    const url = new URL(link.getAttribute("href")!, "https://pocket.local");
+    expect(url.pathname).toBe("/api/v1/auth/oauth/google/start");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      product: "dish",
+      locale: "ru",
+      returnTo: "/ru/r/casa/menu",
+    });
+  });
+
+  it("explains why Google sign-in did not work and ignores unknown reasons", () => {
+    const { unmount } = render(<AuthPage mode="login" oauthError="oauth_email" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Аккаунт с этим e-mail уже есть");
+    unmount();
+    render(<AuthPage mode="login" oauthError="something-else" />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("says the server is unavailable when the app could not check the session", () => {

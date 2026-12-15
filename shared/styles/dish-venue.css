@@ -4241,6 +4241,18 @@
   );
   color: #fff;
 }
+.pocket-dish .dish-settings-detail .account-security-list > div > .account-google-icon {
+  background: #f2f4f6;
+}
+/* These act at once, so only the text is clickable, not the whole row. */
+.pocket-dish .dish-settings-detail .account-security-list .account-security-action {
+  min-height: 44px;
+  color: #087fbb;
+  font-size: 15px;
+}
+.pocket-dish .dish-settings-detail .account-security-list .account-security-action::after {
+  content: none;
+}
 .pocket-dish .dish-settings-detail .account-security-list > div > .button {
   grid-column: 3;
   grid-row: 1;
